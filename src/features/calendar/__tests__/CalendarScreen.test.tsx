@@ -1,18 +1,52 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import CalendarScreen from '../../../screens/Calendar/CalendarScreen';
+import { monthLabel, monthOf, todayIso } from '../selectors';
+
+// 注意：CalendarScreen 讀的是真實的 src/data/hkaa-calendar.json，
+// 所以這些測試同時也在驗證「打包的資料真的能被畫面消費」。
 
 describe('CalendarScreen', () => {
-  it('可以渲染，並顯示兩個區塊標題', async () => {
+  it('預設是月曆視圖，並停在當月', async () => {
     await render(<CalendarScreen />);
 
-    expect(screen.getByText('即將舉行')).toBeTruthy();
-    expect(screen.getByText('已完結')).toBeTruthy();
+    expect(screen.getByText('月曆')).toBeTruthy();
+    const { year, month } = monthOf(todayIso());
+    expect(screen.getByText(monthLabel(year, month))).toBeTruthy();
   });
 
   it('顯示賽季資訊與賽事總數', async () => {
     await render(<CalendarScreen />);
     expect(screen.getByText(/共\s*22\s*場/)).toBeTruthy();
+  });
+
+  it('切到清單可以看到即將舉行與已完結', async () => {
+    await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByText('清單'));
+
+    expect(screen.getByText('即將舉行')).toBeTruthy();
+    expect(screen.getByText('已完結')).toBeTruthy();
+  });
+
+  it('可以翻到下一個月', async () => {
+    await render(<CalendarScreen />);
+
+    const { year, month } = monthOf(todayIso());
+    const next = new Date(year, month, 1); // month 是 1-based，所以這已是下一個月
+
+    await fireEvent.press(screen.getByLabelText('下一個月'));
+    expect(screen.getByText(monthLabel(next.getFullYear(), next.getMonth() + 1))).toBeTruthy();
+  });
+
+  it('點有賽事的日期會列出當天賽事', async () => {
+    await render(<CalendarScreen />);
+
+    // 11 月有賽事的日子（來自打包的資料）
+    const marked = screen.getAllByLabelText(/有賽事$/);
+    expect(marked.length).toBeGreaterThan(0);
+
+    await fireEvent.press(marked[0]);
+    expect(screen.queryByText('這天沒有賽事。')).toBeNull();
   });
 });

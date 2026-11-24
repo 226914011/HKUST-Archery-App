@@ -2,71 +2,221 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import calendarJson from '../../data/hkaa-calendar.json';
+import MonthGrid from '../../features/calendar/components/MonthGrid';
 import {
+  eventDates,
   eventDays,
+  eventsOnDate,
   eventTitle,
   formatEventDates,
   formatEventTime,
+  formatLongDate,
   groupByMonth,
+  monthKey,
+  monthLabel,
+  monthOf,
   shortDate,
+  shiftMonth,
   splitEvents,
   todayIso,
 } from '../../features/calendar/selectors';
-import { HkaaCalendar, HkaaEvent } from '../../features/calendar/types';
+import { HkaaCalendar, HkaaDay, HkaaEvent } from '../../features/calendar/types';
 import { colors } from '../../theme/colors';
 import { formatDateTime } from '../../utils/format';
 
 // 賽程是打包進來的 JSON，所以沒有載入中、沒有錯誤、也沒有網路請求。
 const calendar = calendarJson as unknown as HkaaCalendar;
 
+/** 所有「真的有賽事」的日期（跨日賽事只標實際比賽的那幾天）。資料是靜態的，算一次就夠。 */
+const MARKED_DATES: ReadonlySet<string> = (() => {
+  const dates = new Set<string>();
+  for (const event of calendar.events) {
+    for (const date of eventDates(event)) dates.add(date);
+  }
+  return dates;
+})();
+
+/**
+ * 進來某個月時要先選哪一天。
+ * 優先序：今天（若當天有賽事）→ 本月下一個有賽事的日子 → 本月第一個有賽事的日子。
+ * 這樣第一次打開就有東西看，而不是一句「這天沒有賽事」。
+ */
+function initialDateForMonth(year: number, month: number, today: string): string | null {
+  const key = monthKey(year, month);
+  const dates = Array.from(MARKED_DATES)
+    .filter((date) => date.startsWith(key))
+    .sort();
+
+  if (dates.includes(today)) return today;
+  return dates.find((date) => date >= today) ?? dates[0] ?? null;
+}
+
+type Mode = 'month' | 'list';
+
 function eventKey(event: HkaaEvent): string {
   return `${event.startDate}-${event.lot ?? event.titleEn ?? event.titleZh}`;
 }
 
 export default function CalendarScreen() {
+  const today = useMemo(() => todayIso(), []);
+  const [mode, setMode] = useState<Mode>('month');
+  const [cursor, setCursor] = useState(() => monthOf(today));
+  const [selectedDate, setSelectedDate] = useState<string | null>(() => {
+    const start = monthOf(today);
+    return initialDateForMonth(start.year, start.month, today);
+  });
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
-  const { upcoming, past } = useMemo(
-    () => splitEvents(calendar.events, todayIso()),
-    [],
+  const currentMonthKey = monthKey(cursor.year, cursor.month);
+
+  const monthDates = useMemo(
+    () => Array.from(MARKED_DATES).filter((date) => date.startsWith(currentMonthKey)),
+    [currentMonthKey],
   );
 
-  function toggle(event: HkaaEvent) {
-    const key = eventKey(event);
-    setExpandedKey((current) => (current === key ? null : key));
+  const dayEvents = useMemo(
+    () => (selectedDate ? eventsOnDate(calendar.events, selectedDate) : []),
+    [selectedDate],
+  );
+
+  const { upcoming, past } = useMemo(
+    () => splitEvents(calendar.events, today),
+    [today],
+  );
+
+  function changeMonth(delta: number) {
+    const next = shiftMonth(cursor.year, cursor.month, delta);
+    setCursor(next);
+    setSelectedDate(initialDateForMonth(next.year, next.month, today));
   }
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <Text style={styles.headerMeta}>
-          {calendar.source.season ? `${calendar.source.season} 年度 · ` : ''}
-          共 {calendar.events.length} 場 · 同步於 {formatDateTime(calendar.source.syncedAt)}
-        </Text>
+      <Text style={styles.headerMeta}>
+        {calendar.source.season ? `${calendar.source.season} 年度 · ` : ''}
+        共 {calendar.events.length} 場 · 同步於 {formatDateTime(calendar.source.syncedAt)}
+      </Text>
+
+      <View style={styles.segmented}>
+        <Segment label="月曆" active={mode === 'month'} onPress={() => setMode('month')} />
+        <Segment label="清單" active={mode === 'list'} onPress={() => setMode('list')} />
       </View>
 
-      <Section
-        title="即將舉行"
-        events={upcoming}
-        emptyHint="這季的行事曆沒有接下來的賽事，或官方尚未公布。"
-        expandedKey={expandedKey}
-        onToggle={toggle}
-      />
+      {mode === 'month' ? (
+        <>
+          <View style={styles.monthHeader}>
+            <Pressable
+              onPress={() => changeMonth(-1)}
+              accessibilityRole="button"
+              accessibilityLabel="上一個月"
+              hitSlop={12}
+              style={styles.monthArrow}
+            >
+              <Text style={styles.monthArrowText}>‹</Text>
+            </Pressable>
 
-      <Section
-        title="已完結"
-        events={past}
-        emptyHint="還沒有已完結的賽事。"
-        expandedKey={expandedKey}
-        onToggle={toggle}
-        dimmed
-      />
+            <View style={styles.monthTitleBlock}>
+              <Text style={styles.monthTitle}>{monthLabel(cursor.year, cursor.month)}</Text>
+              <Text style={styles.monthSubtitle}>
+                {monthDates.length > 0 ? `${monthDates.length} 個賽事日` : '這個月沒有賽事'}
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => changeMonth(1)}
+              accessibilityRole="button"
+              accessibilityLabel="下一個月"
+              hitSlop={12}
+              style={styles.monthArrow}
+            >
+              <Text style={styles.monthArrowText}>›</Text>
+            </Pressable>
+          </View>
+
+          <MonthGrid
+            year={cursor.year}
+            month={cursor.month}
+            today={today}
+            selectedDate={selectedDate}
+            markedDates={MARKED_DATES}
+            onSelectDate={setSelectedDate}
+          />
+
+          <View style={styles.daySection}>
+            <Text style={styles.dayHeading}>
+              {selectedDate ? formatLongDate(selectedDate) : '點日期查看當日賽事'}
+            </Text>
+
+            {selectedDate === null ? null : dayEvents.length === 0 ? (
+              <Text style={styles.emptyHint}>這天沒有賽事。</Text>
+            ) : (
+              dayEvents.map(({ event, day }) => (
+                <DayEventCard key={eventKey(event)} event={event} day={day} />
+              ))
+            )}
+          </View>
+        </>
+      ) : (
+        <>
+          <Section
+            title="即將舉行"
+            events={upcoming}
+            emptyHint="這季的行事曆沒有接下來的賽事，或官方尚未公布。"
+            expandedKey={expandedKey}
+            onToggle={(event) =>
+              setExpandedKey((current) => (current === eventKey(event) ? null : eventKey(event)))
+            }
+          />
+
+          <Section
+            title="已完結"
+            events={past}
+            emptyHint="還沒有已完結的賽事。"
+            expandedKey={expandedKey}
+            onToggle={(event) =>
+              setExpandedKey((current) => (current === eventKey(event) ? null : eventKey(event)))
+            }
+            dimmed
+          />
+        </>
+      )}
 
       <Text style={styles.footnote}>
         資料來自中國香港射箭總會官方時間表 PDF。康文署有最終批核權，賽事日期或會調整，
         報名前請以官網公布為準。
       </Text>
     </ScrollView>
+  );
+}
+
+function Segment({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      style={[styles.segment, active && styles.segmentActive]}
+    >
+      <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** 月曆下方：當天賽事的精簡卡片 */
+function DayEventCard({ event, day }: { event: HkaaEvent; day: HkaaDay | null }) {
+  const division = day?.division ?? event.division ?? null;
+  const format = day?.format ?? event.format ?? null;
+  const time = formatEventTime(event);
+  const meta = [event.venue, time].filter(Boolean).join(' · ');
+
+  return (
+    <View style={[styles.card, styles.cardPadded]}>
+      <Text style={styles.eventTitle}>{eventTitle(event)}</Text>
+      {meta ? <Text style={styles.eventMeta}>{meta}</Text> : null}
+      {division ? <Text style={styles.dayDivision}>{division}</Text> : null}
+      {format ? <Text style={styles.dayFormat}>{format}</Text> : null}
+      {event.organizer ? <Text style={styles.dayMeta}>籌備：{event.organizer}</Text> : null}
+    </View>
   );
 }
 
@@ -94,7 +244,7 @@ function Section({ title, events, emptyHint, expandedKey, onToggle, dimmed = fal
       ) : (
         groups.map((group) => (
           <View key={group.key}>
-            <Text style={styles.monthLabel}>{group.label}</Text>
+            <Text style={styles.monthGroupLabel}>{group.label}</Text>
             {group.events.map((event) => (
               <EventRow
                 key={eventKey(event)}
@@ -185,8 +335,36 @@ function EventRow({ event, expanded, onPress, dimmed }: RowProps) {
 const styles = StyleSheet.create({
   content: { padding: 14, paddingBottom: 32 },
 
-  header: { marginBottom: 6 },
-  headerMeta: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
+  headerMeta: { fontSize: 12, color: colors.textMuted },
+
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 3,
+    marginTop: 12,
+  },
+  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
+  segmentActive: { backgroundColor: colors.hkustBlue },
+  segmentText: { fontSize: 14, fontWeight: '700', color: colors.textMuted },
+  segmentTextActive: { color: colors.textOnDark },
+
+  monthHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+  },
+  monthArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  monthArrowText: { fontSize: 26, color: colors.hkustBlue, fontWeight: '700', lineHeight: 30 },
+  monthTitleBlock: { alignItems: 'center' },
+  monthTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
+  monthSubtitle: { fontSize: 11, color: colors.textMuted, marginTop: 2 },
+
+  daySection: { marginTop: 16 },
+  dayHeading: { fontSize: 14, fontWeight: '800', color: colors.text, marginBottom: 8 },
 
   section: { marginTop: 18 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
@@ -204,7 +382,7 @@ const styles = StyleSheet.create({
   },
   emptyHint: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
 
-  monthLabel: {
+  monthGroupLabel: {
     fontSize: 12,
     fontWeight: '700',
     color: colors.textMuted,
@@ -220,6 +398,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     overflow: 'hidden',
   },
+  cardPadded: { padding: 12 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 12 },
   cardPressed: { backgroundColor: '#F0F3F8' },
 
@@ -243,6 +422,10 @@ const styles = StyleSheet.create({
   eventMeta: { fontSize: 12, color: colors.textMuted, marginTop: 3 },
 
   chevron: { fontSize: 14, color: colors.textMuted, width: 16, textAlign: 'center' },
+
+  dayDivision: { fontSize: 13, fontWeight: '700', color: colors.text, marginTop: 8 },
+  dayFormat: { fontSize: 12, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
+  dayMeta: { fontSize: 11, color: colors.textMuted, marginTop: 6 },
 
   detail: {
     borderTopWidth: 1,

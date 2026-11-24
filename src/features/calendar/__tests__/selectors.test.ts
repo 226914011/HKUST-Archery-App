@@ -1,9 +1,17 @@
 import {
+  buildMonthGrid,
+  eventDates,
   eventDays,
+  eventsOnDate,
   eventTitle,
   formatEventDates,
   formatEventTime,
+  formatLongDate,
   groupByMonth,
+  monthKey,
+  monthLabel,
+  monthOf,
+  shiftMonth,
   shortDate,
   splitEvents,
   todayIso,
@@ -136,5 +144,133 @@ describe('todayIso', () => {
   it('輸出 YYYY-MM-DD 並補零', () => {
     expect(todayIso(new Date(2026, 0, 5))).toBe('2026-01-05');
     expect(todayIso(new Date(2026, 10, 24))).toBe('2026-11-24');
+  });
+});
+
+describe('eventDates', () => {
+  it('跨日賽事回傳實際比賽的每一天', () => {
+    const event = makeEvent({
+      multiDay: true,
+      startDate: '2026-06-13',
+      endDate: '2026-06-28',
+      days: [
+        { date: '2026-06-13', division: null, format: null },
+        { date: '2026-06-28', division: null, format: null },
+      ],
+    });
+    expect(eventDates(event)).toEqual(['2026-06-13', '2026-06-28']);
+  });
+
+  it('單日賽事回傳開賽日', () => {
+    expect(eventDates(makeEvent())).toEqual(['2026-06-13']);
+  });
+});
+
+describe('eventsOnDate', () => {
+  const cup = makeEvent({
+    multiDay: true,
+    startDate: '2026-06-13',
+    endDate: '2026-06-28',
+    days: [
+      { date: '2026-06-13', division: '新秀及初級組', format: '雙輪18米' },
+      { date: '2026-06-28', division: '團體淘汰賽', format: null },
+    ],
+  });
+
+  it('命中當天的逐日明細', () => {
+    const found = eventsOnDate([cup], '2026-06-28');
+    expect(found).toHaveLength(1);
+    expect(found[0].day?.division).toBe('團體淘汰賽');
+  });
+
+  it('跨日賽事中間沒比賽的日子不會被標記', () => {
+    // 這一點很重要：6/13–6/28 是賽期，但 6/15 沒有比賽
+    expect(eventsOnDate([cup], '2026-06-15')).toHaveLength(0);
+  });
+
+  it('同一天可以有多場賽事', () => {
+    const other = makeEvent({ lot: '9', startDate: '2026-06-28', endDate: '2026-06-28' });
+    expect(eventsOnDate([cup, other], '2026-06-28')).toHaveLength(2);
+  });
+
+  it('單日賽事以開賽日命中', () => {
+    const single = makeEvent({ startDate: '2026-11-08', endDate: '2026-11-08' });
+    expect(eventsOnDate([single], '2026-11-08')).toHaveLength(1);
+    expect(eventsOnDate([single], '2026-11-09')).toHaveLength(0);
+  });
+
+  it('沒有明細的跨日賽事退回用區間判斷', () => {
+    const legacy = makeEvent({
+      multiDay: true,
+      startDate: '2026-06-13',
+      endDate: '2026-06-15',
+      days: undefined,
+    });
+    expect(eventsOnDate([legacy], '2026-06-14')).toHaveLength(1);
+  });
+});
+
+describe('buildMonthGrid', () => {
+  it('固定 6 週 × 7 天', () => {
+    const grid = buildMonthGrid(2026, 11);
+    expect(grid).toHaveLength(6);
+    expect(grid.every((week) => week.length === 7)).toBe(true);
+  });
+
+  it('只包含當月日期，數量正確', () => {
+    const flat = buildMonthGrid(2026, 11).flat();
+    const dates = flat.filter((date): date is string => date !== null);
+
+    expect(dates).toHaveLength(30); // 11 月 30 天
+    expect(dates[0]).toBe('2026-11-01');
+    expect(dates[dates.length - 1]).toBe('2026-11-30');
+  });
+
+  it('第一天對齊到正確的星期（週日為第一欄）', () => {
+    const flat = buildMonthGrid(2026, 11).flat();
+    expect(flat.indexOf('2026-11-01')).toBe(new Date(2026, 10, 1).getDay());
+  });
+
+  it('二月也正確（閏年 2028）', () => {
+    const dates = buildMonthGrid(2028, 2)
+      .flat()
+      .filter((date): date is string => date !== null);
+    expect(dates).toHaveLength(29);
+  });
+});
+
+describe('shiftMonth', () => {
+  it('往後跨年', () => {
+    expect(shiftMonth(2026, 12, 1)).toEqual({ year: 2027, month: 1 });
+  });
+
+  it('往前跨年', () => {
+    expect(shiftMonth(2026, 1, -1)).toEqual({ year: 2025, month: 12 });
+  });
+
+  it('delta 為 0 不變', () => {
+    expect(shiftMonth(2026, 11, 0)).toEqual({ year: 2026, month: 11 });
+  });
+
+  it('一次跳多個月', () => {
+    expect(shiftMonth(2026, 3, 14)).toEqual({ year: 2027, month: 5 });
+  });
+});
+
+describe('月份與日期顯示', () => {
+  it('monthOf 拆出年月', () => {
+    expect(monthOf('2026-11-24')).toEqual({ year: 2026, month: 11 });
+  });
+
+  it('monthKey 補零', () => {
+    expect(monthKey(2026, 3)).toBe('2026-03');
+  });
+
+  it('monthLabel 用中文', () => {
+    expect(monthLabel(2026, 11)).toBe('2026年11月');
+  });
+
+  it('formatLongDate 帶星期', () => {
+    expect(formatLongDate('2026-11-24')).toMatch(/^2026年11月24日（週[日一二三四五六]）$/);
   });
 });
