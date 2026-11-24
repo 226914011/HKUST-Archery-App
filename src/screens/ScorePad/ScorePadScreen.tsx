@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import ArrowStrip from '../../features/scorepad/components/ArrowStrip';
 import ActionButton from '../../features/scorepad/components/ActionButton';
@@ -25,6 +33,9 @@ import { formatAverage } from '../../utils/format';
 
 /** 兩次計分之間的最小間隔，避免一次觸碰被記成兩箭 */
 const DOUBLE_TAP_GUARD_MS = 180;
+
+/** 分數按鈕的最小高度。低於這個值手指就按不準，寧可讓整頁捲動。 */
+const MIN_ROW_HEIGHT = 56;
 
 export default function ScorePadScreen() {
   const {
@@ -124,43 +135,54 @@ export default function ScorePadScreen() {
     <View style={styles.root}>
       {error ? <ErrorBanner message={error} /> : null}
 
-      <View style={styles.topBar}>
-        <View style={styles.topBarText}>
-          <Text style={styles.topTitle}>{round.distance}m</Text>
-          <Text style={styles.topMeta}>
-            第 {end.index} / {round.endsPlanned} 組 · 每組 {round.arrowsPerEnd} 箭
-          </Text>
-        </View>
-        <View style={styles.endBadge}>
-          <Text style={styles.endBadgeValue}>{endTotal(end.arrows)}</Text>
-          <Text style={styles.endBadgeLabel}>本組</Text>
-        </View>
-      </View>
-
-      <StatRow
-        stats={[
-          { label: '總分', value: String(roundTotal(round)) },
-          { label: `箭數 /${expected}`, value: String(arrows) },
-          { label: 'X', value: String(roundXCount(round)) },
-          { label: '平均', value: formatAverage(averagePerArrow(round)) },
-        ]}
-      />
-
-      <ArrowStrip round={round} selected={selected} onSelect={handleSelect} />
-
-      <Text style={styles.hint} numberOfLines={1}>
-        {selected ? '已選取一箭 —— 按分數即可修改，再點一次取消' : '按色塊記錄每支箭，點已射的箭可修改'}
-      </Text>
-
-      <View style={styles.grid}>
-        {SCORE_GRID_ROWS.map((row) => (
-          <View key={row[0].id} style={styles.gridRow}>
-            {row.map((option) => (
-              <ScoreButton key={option.id} option={option} onPress={handleScore} disabled={complete} />
-            ))}
+      {/*
+        上半部可捲動：分數按鈕有 56pt 的最小高度，螢幕較矮時寧可整頁捲動，
+        也不要把按鈕壓扁 —— 按錯一箭的代價比滑一下高得多。
+      */}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <View style={styles.topBar}>
+          <View style={styles.topBarText}>
+            <Text style={styles.topTitle}>{round.distance}m</Text>
+            <Text style={styles.topMeta}>
+              第 {end.index} / {round.endsPlanned} 組 · 每組 {round.arrowsPerEnd} 箭
+            </Text>
           </View>
-        ))}
-      </View>
+          <View style={styles.endBadge}>
+            <Text style={styles.endBadgeValue}>{endTotal(end.arrows)}</Text>
+            <Text style={styles.endBadgeLabel}>本組</Text>
+          </View>
+        </View>
+
+        <StatRow
+          stats={[
+            { label: '總分', value: String(roundTotal(round)) },
+            { label: `箭數 /${expected}`, value: String(arrows) },
+            { label: 'X', value: String(roundXCount(round)) },
+            { label: '平均', value: formatAverage(averagePerArrow(round)) },
+          ]}
+        />
+
+        <ArrowStrip round={round} selected={selected} onSelect={handleSelect} />
+
+        <Text style={styles.hint} numberOfLines={1}>
+          {selected ? '已選取一箭 —— 按分數即可修改，再點一次取消' : '按色塊記錄每支箭，點已射的箭可修改'}
+        </Text>
+
+        <View style={styles.grid}>
+          {SCORE_GRID_ROWS.map((row) => (
+            <View key={row[0].id} style={styles.gridRow}>
+              {row.map((option) => (
+                <ScoreButton key={option.id} option={option} onPress={handleScore} disabled={complete} />
+              ))}
+            </View>
+          ))}
+        </View>
+      </ScrollView>
 
       <View style={styles.footer}>
         <ActionButton
@@ -195,8 +217,11 @@ function ErrorBanner({ message }: { message: string }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 14, paddingTop: 12 },
+  root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 14, paddingTop: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
 
   errorBanner: {
     backgroundColor: colors.dangerSoft,
@@ -207,7 +232,7 @@ const styles = StyleSheet.create({
   },
   errorText: { color: colors.danger, fontSize: 13, fontWeight: '600' },
 
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   topBarText: { flex: 1 },
   topTitle: { fontSize: 24, fontWeight: '800', color: colors.text },
   topMeta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
@@ -222,14 +247,20 @@ const styles = StyleSheet.create({
   endBadgeValue: { fontSize: 20, fontWeight: '800', color: colors.hkustBlueDark },
   endBadgeLabel: { fontSize: 10, color: colors.hkustBlueDark },
 
-  hint: { fontSize: 11, color: colors.textMuted, marginTop: 8, marginBottom: 6, textAlign: 'center' },
+  hint: { fontSize: 11, color: colors.textMuted, marginTop: 6, marginBottom: 4, textAlign: 'center' },
 
-  grid: { flex: 1 },
-  gridRow: { flex: 1, flexDirection: 'row', marginBottom: 8 },
+  grid: { flexGrow: 1 },
+  gridRow: {
+    flexDirection: 'row',
+    // 撐滿可用空間，但絕不低於 MIN_ROW_HEIGHT
+    flexGrow: 1,
+    minHeight: MIN_ROW_HEIGHT,
+    marginBottom: 8,
+  },
 
   footer: { flexDirection: 'row', marginTop: 4 },
   footerButton: { flex: 1, marginHorizontal: 5 },
 
-  discard: { alignItems: 'center', paddingVertical: 12 },
+  discard: { alignItems: 'center', paddingVertical: 10 },
   discardText: { fontSize: 13, color: colors.danger, fontWeight: '600' },
 });

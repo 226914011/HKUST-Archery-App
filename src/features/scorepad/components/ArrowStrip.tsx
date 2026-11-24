@@ -84,7 +84,7 @@ export default function ArrowStrip({ round, selected, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    maxHeight: 170,
+    maxHeight: 150,
     minHeight: 64,
     justifyContent: 'center',
     backgroundColor: colors.surface,
