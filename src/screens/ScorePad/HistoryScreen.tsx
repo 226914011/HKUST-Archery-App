@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -69,12 +69,43 @@ export default function HistoryScreen({ navigation }: Props) {
     );
   }
 
+  // 試用驗收時很常需要把資料清乾淨重跑；也是使用者真的會想做的事
+  const clearAll = useCallback(() => {
+    if (!summaries || summaries.length === 0) return;
+
+    Alert.alert('清空所有紀錄？', `將刪除 ${summaries.length} 筆回合紀錄，無法復原。`, [
+      { text: '取消', style: 'cancel' },
+      {
+        text: '清空',
+        style: 'destructive',
+        onPress: () => {
+          const ids = summaries.map((summary) => summary.id);
+          Promise.all(ids.map((id) => roundRepository.remove(id)))
+            .then(() => {
+              setError(null);
+              setSummaries([]);
+            })
+            .catch(() => setError('清空失敗，請再試一次'));
+        },
+      },
+    ]);
+  }, [summaries]);
+
   return (
     <FlatList
       data={summaries}
       keyExtractor={(item) => item.id}
       contentContainerStyle={styles.list}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
+      ListFooterComponent={
+        <ActionButton
+          label="清空所有紀錄"
+          variant="danger"
+          onPress={clearAll}
+          style={styles.clearButton}
+          accessibilityHint="刪除全部回合紀錄，無法復原"
+        />
+      }
       renderItem={({ item }) => {
         const average = item.arrowCount > 0 ? item.totalScore / item.arrowCount : 0;
         return (
@@ -116,6 +147,7 @@ const styles = StyleSheet.create({
   emptyButton: { marginTop: 22, minWidth: 160 },
 
   list: { padding: 14 },
+  clearButton: { marginTop: 22, marginBottom: 8 },
   separator: { height: 10 },
   item: {
     flexDirection: 'row',
