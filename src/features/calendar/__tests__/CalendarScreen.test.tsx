@@ -43,10 +43,21 @@ describe('CalendarScreen', () => {
     await render(<CalendarScreen />);
 
     // 11 月有賽事的日子（來自打包的資料）
-    const marked = screen.getAllByLabelText(/有賽事$/);
+    const marked = screen.getAllByLabelText(/有賽事/);
     expect(marked.length).toBeGreaterThan(0);
 
     await fireEvent.press(marked[0]);
     expect(screen.queryByText('這天沒有賽事。')).toBeNull();
+  });
+
+  it('公眾假期會在日期格標示，並在當天顯示假期名稱', async () => {
+    await render(<CalendarScreen />);
+
+    const holidays = screen.queryAllByLabelText(/公眾假期/);
+    // 當月不一定有假期，有的話點下去要能看到假期名稱
+    if (holidays.length > 0) {
+      await fireEvent.press(holidays[0]);
+      expect(screen.getByText(/公眾假期 ·/)).toBeTruthy();
+    }
   });
 });

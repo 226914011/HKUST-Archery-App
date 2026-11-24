@@ -10,8 +10,10 @@ interface Props {
   /** 今天的 YYYY-MM-DD，用來畫外框 */
   today: string;
   selectedDate: string | null;
-  /** 有賽事的日期，畫一個點 */
+  /** 有賽事的日期，畫藍點 */
   markedDates: ReadonlySet<string>;
+  /** 公眾假期，日期標紅 */
+  holidayDates: ReadonlySet<string>;
   onSelectDate: (date: string) => void;
 }
 
@@ -21,6 +23,7 @@ export default function MonthGrid({
   today,
   selectedDate,
   markedDates,
+  holidayDates,
   onSelectDate,
 }: Props) {
   const weeks = buildMonthGrid(year, month);
@@ -45,6 +48,7 @@ export default function MonthGrid({
             const isToday = date === today;
             const isSelected = date === selectedDate;
             const hasEvents = markedDates.has(date);
+            const isHoliday = holidayDates.has(date);
 
             return (
               <Pressable
@@ -52,7 +56,7 @@ export default function MonthGrid({
                 onPress={() => onSelectDate(date)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${date}${hasEvents ? '，有賽事' : ''}`}
+                accessibilityLabel={`${date}${hasEvents ? '，有賽事' : ''}${isHoliday ? '，公眾假期' : ''}`}
                 style={styles.cell}
               >
                 <View
@@ -65,6 +69,7 @@ export default function MonthGrid({
                   <Text
                     style={[
                       styles.dayText,
+                      isHoliday && styles.dayTextHoliday,
                       hasEvents && styles.dayTextMarked,
                       isToday && !isSelected && styles.dayTextToday,
                       isSelected && styles.dayTextSelected,
@@ -73,7 +78,13 @@ export default function MonthGrid({
                     {Number(date.slice(8, 10))}
                   </Text>
                 </View>
-                <View style={[styles.dot, hasEvents && styles.dotVisible]} />
+                <View
+                  style={[
+                    styles.dot,
+                    hasEvents && styles.dotEvent,
+                    !hasEvents && isHoliday && styles.dotHoliday,
+                  ]}
+                />
               </Pressable>
             );
           })}
@@ -105,9 +116,11 @@ const styles = StyleSheet.create({
   dayBadgeToday: { borderWidth: 1, borderColor: colors.hkustBlue },
   dayBadgeSelected: { backgroundColor: colors.hkustBlue },
   dayText: { fontSize: 14, color: colors.text },
+  dayTextHoliday: { color: colors.danger },
   dayTextMarked: { fontWeight: '800' },
   dayTextToday: { color: colors.hkustBlue, fontWeight: '700' },
   dayTextSelected: { color: colors.textOnDark, fontWeight: '800' },
   dot: { width: 4, height: 4, borderRadius: 2, marginTop: 2, backgroundColor: 'transparent' },
-  dotVisible: { backgroundColor: colors.hkustBlue },
+  dotEvent: { backgroundColor: colors.hkustBlue },
+  dotHoliday: { backgroundColor: colors.danger },
 });

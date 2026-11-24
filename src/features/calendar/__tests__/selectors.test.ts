@@ -4,10 +4,13 @@ import {
   eventDays,
   eventsOnDate,
   eventTitle,
+  formatDayTime,
+  formatDeadline,
   formatEventDates,
   formatEventTime,
   formatLongDate,
   groupByMonth,
+  holidayFor,
   monthKey,
   monthLabel,
   monthOf,
@@ -16,7 +19,7 @@ import {
   splitEvents,
   todayIso,
 } from '../selectors';
-import { HkaaEvent } from '../types';
+import { HkaaEvent, Holiday } from '../types';
 
 function makeEvent(overrides: Partial<HkaaEvent> = {}): HkaaEvent {
   return {
@@ -272,5 +275,63 @@ describe('月份與日期顯示', () => {
 
   it('formatLongDate 帶星期', () => {
     expect(formatLongDate('2026-11-24')).toMatch(/^2026年11月24日（週[日一二三四五六]）$/);
+  });
+});
+
+describe('逐日時間（官網文章優先）', () => {
+  it('有逐日時間時優先採用，蓋過賽事層級時間', () => {
+    const event = makeEvent({
+      startTime: '09:00',
+      endTime: '10:00',
+      days: [
+        { date: '2026-06-13', division: null, format: null, startTime: '08:00', endTime: '18:00' },
+      ],
+    });
+    expect(formatEventTime(event)).toBe('08:00 - 18:00');
+  });
+
+  it('沒有逐日時間時退回賽事層級時間', () => {
+    expect(formatEventTime(makeEvent({ startTime: '07:00', endTime: '19:00' }))).toBe('07:00 - 19:00');
+  });
+
+  it('formatDayTime 缺值時回 null', () => {
+    expect(formatDayTime({ date: '2026-06-13', division: null, format: null })).toBeNull();
+    expect(
+      formatDayTime({ date: '2026-06-13', division: null, format: null, startTime: '08:00', endTime: '18:00' }),
+    ).toBe('08:00 - 18:00');
+  });
+});
+
+describe('報名截止', () => {
+  it('有時間就一起顯示', () => {
+    expect(formatDeadline('2026-11-27T17:00')).toBe('11月27日 17:00');
+  });
+
+  it('只有日期', () => {
+    expect(formatDeadline('2026-11-27')).toBe('11月27日');
+  });
+
+  it('沒有截止日期回 null', () => {
+    expect(formatDeadline(null)).toBeNull();
+    expect(formatDeadline(undefined)).toBeNull();
+  });
+});
+
+describe('公眾假期', () => {
+  const holidays: Holiday[] = [
+    { date: '2026-11-24', name: '測試假期' },
+    { date: '2027-01-01', name: '一月一日' },
+  ];
+
+  it('命中日期回傳假期名稱', () => {
+    expect(holidayFor(holidays, '2026-11-24')).toBe('測試假期');
+  });
+
+  it('不是假期回 null', () => {
+    expect(holidayFor(holidays, '2026-11-25')).toBeNull();
+  });
+
+  it('沒有假期資料時安全回 null', () => {
+    expect(holidayFor(undefined, '2026-11-24')).toBeNull();
   });
 });

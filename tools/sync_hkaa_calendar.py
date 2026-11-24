@@ -1,28 +1,34 @@
 #!/usr/bin/env python3
-"""把中國香港射箭總會（HKAA）的比賽時間表同步成 App 可以直接打包的 JSON。
+"""把 HKAA 賽事與香港公眾假期同步成 App 可以直接打包的 JSON。
 
-為什麼要這支工具
-----------------
-HKAA 的時間表不是 HTML 表格，而是每季一份 PDF。所以不能「在 App 裡抓」：
-
-  1. PDF 解析需要原生函式庫，React Native 沒有現成可用的；
-  2. 賽程一年只更新幾次，每次抓都是浪費使用者流量與電量；
-  3. 解析規則一旦壞了，可以在這裡修，不必發新版 App。
-
-因此流程是：維護者執行這支腳本 → 產出 JSON → JSON 進版控 → App 離線讀取。
-
-重要陷阱
+三個來源
 --------
-這份 PDF 用 `extract_text()` 抽會爛掉（欄位交錯成 "1 1 1 8 9 / / 4 4 ..."），
-必須用 `extract_tables()` 走表格模式才正確。賽事跨多日時，PDF 只在第一列
-填賽事名稱與場地，之後的列只有日期，所以要「向下補值」。
+1. **本地賽事資訊（HTML 分類頁）** —— 權威來源。
+   帶有精確時間（08:00–18:00）、報名截止日期、以及「已上載比賽流程」等公告。
+2. **比賽時間表（PDF）** —— 補充賽季全貌與組別／賽制。
+   PDF 裡沒有的賽事（或還沒公布詳情的）由這裡補上。
+3. **GovHK 公眾假期** —— 每年的公眾假期表。
+
+合併規則
+--------
+以 HTML 為準：同一場賽事兩邊都有時，日期與時間用 HTML，組別／賽制用 PDF。
+只有 PDF 有的賽事仍然保留（標記 sources=["pdf"]），這樣行事曆不會缺賽季後段的賽事。
+
+為什麼解析放在工具而不是 App
+--------------------------
+PDF 解析需要原生函式庫；而且賽程一年只更新幾次，沒必要讓每支手機下載解析。
+工具壞了可以在這裡修，不必發新版 App。
+
+PDF 的陷阱
+----------
+用 `page.extract_text()` 抽會爛掉（欄位交錯成 "1 1 1 8 9 / / 4 4 ..."），
+必須用 `extract_tables()`。跨日賽事只有第一列填名稱與場地，要向下補值。
 
 用法
 ----
     pip install pdfplumber
-    python tools/sync_hkaa_calendar.py                 # 自動找最新一季
-    python tools/sync_hkaa_calendar.py --pdf x.pdf     # 用本機 PDF，不連網
-    python tools/sync_hkaa_calendar.py --output src/data/hkaa-calendar.json
+    python tools/sync_hkaa_calendar.py
+    python tools/sync_hkaa_calendar.py --pdf 本機檔案.pdf --pages 2
 """
 
 from __future__ import annotations
@@ -36,22 +42,41 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-INDEX_URL = (
-    "https://www.archery.org.hk/category/"
+SITE = "https://www.archery.org.hk"
+USER_AGENT = "hkust-archery-app/1.0 (+club calendar sync)"
+
+CALENDAR_INDEX_URL = (
+    SITE
+    + "/category/"
     "%E8%B3%87%E8%A8%8A%E5%88%86%E9%A1%9E/"
     "%E6%9C%AC%E5%9C%B0%E8%B3%BD%E4%BA%8B%E8%B3%87%E8%A8%8A/"
     "%E9%A6%99%E6%B8%AF%E5%B0%84%E7%AE%AD%E7%B8%BD%E6%9C%83%E8%AA%8D%E5%8F%AF%E8%B3%BD%E4%BA%8B/"
     "%E9%A6%99%E6%B8%AF%E5%B0%84%E7%AE%AD%E7%B8%BD%E6%9C%83%E6%AF%94%E8%B3%BD%E6%99%82%E9%96%93%E8%A1%A8"
 )
 
-USER_AGENT = "hkust-archery-app/1.0 (+club calendar sync)"
+LOCAL_EVENTS_URL = (
+    SITE
+    + "/category/"
+    "%E8%B3%87%E8%A8%8A%E5%88%86%E9%A1%9E/"
+    "%E6%9C%AC%E5%9C%B0%E8%B3%BD%E4%BA%8B%E8%B3%87%E8%A8%8A"
+)
+
+HOLIDAY_YEAR_URL = "https://www.gov.hk/tc/about/abouthk/holiday/{year}.htm"
 
 DATE_RE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
 TIME_RANGE_RE = re.compile(r"(\d{4})\s*-\s*(\d{4})")
 SEASON_RE = re.compile(r"(20\d{2})\s*-\s*(20\d{2}|\d{2})")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+TAG_RE = re.compile(r"<[^>]+>")
+UPDATE_SUFFIX_RE = re.compile(r"\s*[（(]\s*更新\s*[:：].*?[)）]\s*$")
+WS_RE = re.compile(r"\s+")
 
 HEADER_MARKERS = ("日期", "賽事名稱")
+
+
+# ---------------------------------------------------------------------------
+# HTTP
+# ---------------------------------------------------------------------------
 
 
 def fetch(url: str) -> str:
@@ -60,33 +85,189 @@ def fetch(url: str) -> str:
         return response.read().decode("utf-8", errors="replace")
 
 
-def find_newest_pdf() -> tuple[str, str]:
-    """回傳最新一季的 (pdf_url, 連結文字)。頁面是新的排前面。"""
-    index_html = fetch(INDEX_URL)
+def strip_html(raw: str) -> str:
+    text = TAG_RE.sub(" ", raw)
+    text = text.replace("&nbsp;", " ").replace("&amp;", "&")
+    text = text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
+    return WS_RE.sub(" ", text).strip()
 
-    # 分類頁上第一個 /content/ 連結是側邊導覽（總會架構），必須用連結文字挑。
+
+def iso_from_parts(year: int, month: int, day: int) -> str:
+    return f"{year:04d}-{month:02d}-{day:02d}"
+
+
+def normalize_title(title: str) -> str:
+    return WS_RE.sub("", UPDATE_SUFFIX_RE.sub("", title))
+
+
+# 官網的標題會加上賽季與資格賽標註，同一場賽事在 PDF 與網頁寫法不同：
+#   網頁「2026-2027年度香港盾射箭比賽 (海外賽事資格計分賽) (集訓隊資格計分賽)」
+#   PDF 「香港盾射箭比賽」
+# 所以比對時要剝掉賽季前綴、括號註記、結尾年份與空白。
+SEASON_PREFIX_RE = re.compile(r"^\s*20\d{2}\s*[-–]\s*(?:20\d{2}|\d{2})\s*年度?")
+YEAR_SUFFIX_RE = re.compile(r"\s*20\d{2}(?:\s*/\s*\d{2})?\s*$")
+PAREN_NOTE_RE = re.compile(r"[（(][^）)]*[）)]")
+NOISE_RE = re.compile(r"[\s\-–—_:：、，,.·•]+")
+
+# 顯示用：只剝掉明確的賽季標籤，其餘保留（HTML 是權威來源）
+SEASON_LABEL_RE = re.compile(r"^\s*20\d{2}\s*[-–]\s*(?:20\d{2}|\d{2})\s*年度\s*")
+
+
+def display_title(title: str) -> str:
+    return SEASON_LABEL_RE.sub("", title).strip()
+
+
+def match_key(title: str) -> str:
+    text = SEASON_PREFIX_RE.sub("", title)
+    text = YEAR_SUFFIX_RE.sub("", text)
+    text = PAREN_NOTE_RE.sub("", text)
+    return NOISE_RE.sub("", text)
+
+
+# ---------------------------------------------------------------------------
+# 來源 1：本地賽事資訊（HTML，權威）
+# ---------------------------------------------------------------------------
+
+NODE_SPLIT_RE = re.compile(r'<div id="node-\d+" class="node[^"]*node-type-event[^"]*"')
+TITLE_RE = re.compile(r'<h2 class="title"><a href="([^"]+)"[^>]*>(.*?)</a></h2>', re.S)
+DATE_ITEM_RE = re.compile(r'<span class="date-display-(?:single|range)">(.*?)</span>\s*</div>', re.S)
+FIELD_ITEM_RE = re.compile(r'<div class="field-item [^"]*">(.*?)</div>', re.S)
+CONTENT_RE = re.compile(r'<div class="content clearfix">(.*?)<div class="actions', re.S)
+PARA_RE = re.compile(r"<p[^>]*>(.*?)</p>", re.S)
+ATTACHMENTS_RE = re.compile(r"(\d+)\s*個附加檔案")
+DEADLINE_RE = re.compile(
+    r"報名截止日期\s*[:：]?\s*(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*(上午|下午)?\s*(\d{1,2})?\s*時?"
+)
+
+
+def parse_web_events(pages: int) -> list[dict]:
+    events: list[dict] = []
+    seen_titles: set[str] = set()
+
+    for page in range(pages):
+        url = LOCAL_EVENTS_URL if page == 0 else f"{LOCAL_EVENTS_URL}?page={page}"
+        try:
+            html = fetch(url)
+        except Exception as error:  # 網路問題不該讓整次同步失敗
+            print(f"  ! 讀取第 {page + 1} 頁失敗：{error}")
+            break
+
+        chunks = NODE_SPLIT_RE.split(html)[1:]
+        if not chunks:
+            break
+
+        for chunk in chunks:
+            title_match = TITLE_RE.search(chunk)
+            if not title_match:
+                continue
+
+            href, raw_title = title_match.group(1), strip_html(title_match.group(2))
+            title = UPDATE_SUFFIX_RE.sub("", raw_title).strip()
+            if not title or normalize_title(title) in seen_titles:
+                continue
+
+            dates = parse_web_dates(chunk)
+            if not dates:
+                continue
+
+            content_match = CONTENT_RE.search(chunk)
+            content = content_match.group(1) if content_match else ""
+
+            announcements = [
+                strip_html(paragraph)
+                for paragraph in PARA_RE.findall(content)
+                if strip_html(paragraph) and "活動日期" not in strip_html(paragraph)
+            ]
+
+            deadline = parse_deadline(content)
+            attachments = ATTACHMENTS_RE.search(chunk)
+
+            events.append(
+                {
+                    "title": title,
+                    "url": href if href.startswith("http") else SITE + href,
+                    "dates": dates,
+                    "announcements": announcements,
+                    "registrationDeadline": deadline,
+                    "attachmentCount": int(attachments.group(1)) if attachments else 0,
+                    "sources": ["web"],
+                }
+            )
+            seen_titles.add(normalize_title(title))
+
+    return events
+
+
+def parse_web_dates(chunk: str) -> list[dict]:
+    results: list[dict] = []
+
+    for item in FIELD_ITEM_RE.findall(chunk):
+        plain = strip_html(item)
+        date_match = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", plain)
+        if not date_match:
+            continue
+
+        day, month, year = (int(part) for part in date_match.groups())
+        start = re.search(r'date-display-start">([\d:]+)', item)
+        end = re.search(r'date-display-end">([\d:]+)', item)
+
+        results.append(
+            {
+                "date": iso_from_parts(year, month, day),
+                "startTime": start.group(1) if start else None,
+                "endTime": end.group(1) if end else None,
+            }
+        )
+
+    return results
+
+
+def parse_deadline(content: str) -> str | None:
+    plain = strip_html(content)
+    match = DEADLINE_RE.search(plain)
+    if not match:
+        return None
+
+    year, month, day, meridiem, hour = match.groups()
+    clock = ""
+    if hour:
+        value = int(hour)
+        if meridiem == "下午" and value < 12:
+            value += 12
+        if meridiem == "上午" and value == 12:
+            value = 0
+        clock = f"T{value:02d}:00"
+
+    return f"{iso_from_parts(int(year), int(month), int(day))}{clock}"
+
+
+# ---------------------------------------------------------------------------
+# 來源 2：比賽時間表 PDF
+# ---------------------------------------------------------------------------
+
+
+def find_calendar_pdf() -> tuple[str, str]:
+    index_html = fetch(CALENDAR_INDEX_URL)
+
     article_path = None
     for href, text in re.findall(
         r'<a[^>]+href="(/content/[^"]+)"[^>]*>(.*?)</a>',
         index_html,
         flags=re.IGNORECASE | re.DOTALL,
     ):
-        if "比賽時間表" in re.sub(r"<[^>]+>", "", text):
+        if "比賽時間表" in strip_html(text):
             article_path = href
             break
 
     if article_path is None:
-        # 退路：直接找 href 裡「比賽時間表」的百分號編碼
         encoded = "%E6%AF%94%E8%B3%BD%E6%99%82%E9%96%93%E8%A1%A8"
         match = re.search(r'href="([^"]*' + encoded + r'[^"]*)"', index_html)
-        if match:
-            article_path = match.group(1)
+        article_path = match.group(1) if match else None
 
     if article_path is None:
         raise SystemExit("找不到時間表文章連結，官網版面可能改了")
 
-    article_html = fetch("https://www.archery.org.hk" + article_path)
-
+    article_html = fetch(SITE + article_path)
     links = re.findall(
         r'<a[^>]+href="([^"]+\.pdf)"[^>]*>(.*?)</a>',
         article_html,
@@ -96,10 +277,8 @@ def find_newest_pdf() -> tuple[str, str]:
         raise SystemExit("找不到任何 PDF 附件連結")
 
     raw_url, raw_label = links[0]
-    url = raw_url if raw_url.startswith("http") else "https://www.archery.org.hk" + raw_url
-    label = re.sub(r"<[^>]+>", "", raw_label)
-    label = re.sub(r"\s+", " ", label).strip()
-    return url, label
+    url = raw_url if raw_url.startswith("http") else SITE + raw_url
+    return url, WS_RE.sub(" ", strip_html(raw_label)).strip()
 
 
 def download(url: str) -> Path:
@@ -110,20 +289,17 @@ def download(url: str) -> Path:
     return target
 
 
-def clean(cell: object) -> str:
+def clean_cell(cell: object) -> str:
     if cell is None:
         return ""
     text = str(cell).replace("\r", "")
-    text = re.sub(r"[ \t]+", " ", text)
-    return text.strip()
+    return re.sub(r"[ \t]+", " ", text).strip()
 
 
 def split_title(raw: str) -> tuple[str | None, str | None]:
-    """賽事名稱常是中英雙行，拆開比較好排版。"""
     lines = [line.strip() for line in raw.split("\n") if line.strip()]
     if not lines:
         return None, None
-
     zh = next((line for line in lines if CJK_RE.search(line)), None)
     en = next((line for line in lines if not CJK_RE.search(line)), None)
     if zh is None:
@@ -142,21 +318,36 @@ def split_venue(raw: str) -> tuple[str | None, str | None]:
     return lines[0], " ".join(lines[1:])
 
 
-def parse_days(table: list[list[object]], season: str) -> list[dict]:
+def extract_pdf_table(pdf_path: Path) -> list[list[object]]:
+    try:
+        import pdfplumber  # 延後匯入，讓 --help 在沒裝套件時也能用
+    except ImportError:
+        raise SystemExit("需要 pdfplumber：pip install pdfplumber")
+
+    with pdfplumber.open(pdf_path) as pdf:
+        for page in pdf.pages:
+            for table in page.extract_tables():
+                joined = " ".join(clean_cell(cell) for row in table[:3] for cell in row)
+                if all(marker in joined for marker in HEADER_MARKERS):
+                    return table
+    raise SystemExit("PDF 裡找不到含「日期 / 賽事名稱」的表格，格式可能改了")
+
+
+def parse_pdf_events(table: list[list[object]]) -> list[dict]:
     events: list[dict] = []
     current: dict | None = None
 
     for row in table:
-        cells = [clean(cell) for cell in row]
+        cells = [clean_cell(cell) for cell in row]
         cells += [""] * (10 - len(cells))
         lot, date_raw, name, venue, organizer, sanction, division, fmt, remarks, membership = cells[:10]
 
         match = DATE_RE.match(date_raw.split("\n")[0].strip())
         if not match:
-            continue  # 表頭、備註列、空白列
+            continue
 
         day, month, year = (int(part) for part in match.groups())
-        iso = f"{year:04d}-{month:02d}-{day:02d}"
+        iso = iso_from_parts(year, month, day)
 
         if name:
             title_zh, title_en = split_title(name)
@@ -175,6 +366,7 @@ def parse_days(table: list[list[object]], season: str) -> list[dict]:
                 "endTime": f"{times.group(2)[:2]}:{times.group(2)[2:]}" if times else None,
                 "membershipEligible": membership.startswith("是") if membership else None,
                 "days": [],
+                "sources": ["pdf"],
             }
             events.append(current)
 
@@ -186,78 +378,257 @@ def parse_days(table: list[list[object]], season: str) -> list[dict]:
                 "date": iso,
                 "division": division or None,
                 "format": fmt.replace("\n", " ") or None,
+                "startTime": None,
+                "endTime": None,
             }
         )
 
-    for event in events:
-        dates = [day["date"] for day in event["days"]]
-        event["startDate"] = min(dates)
-        event["endDate"] = max(dates)
-        event["multiDay"] = len(set(dates)) > 1
-        # 單日賽事不必重複存同一件事
-        if not event["multiDay"] and len(event["days"]) == 1:
-            only = event["days"][0]
-            event["division"] = only["division"]
-            event["format"] = only["format"]
-            event.pop("days")
-
-    events.sort(key=lambda item: (item["startDate"], item["lot"] or ""))
     return events
 
 
-def extract(pdf_path: Path) -> list[dict]:
-    try:
-        import pdfplumber  # 延後匯入，讓 --help 在沒裝套件時也能用
-    except ImportError:
-        raise SystemExit("需要 pdfplumber：pip install pdfplumber")
+# ---------------------------------------------------------------------------
+# 來源 3：公眾假期
+# ---------------------------------------------------------------------------
 
-    with pdfplumber.open(pdf_path) as pdf:
-        for page in pdf.pages:
-            for table in page.extract_tables():
-                joined = " ".join(clean(cell) for row in table[:3] for cell in row)
-                if all(marker in joined for marker in HEADER_MARKERS):
-                    return table
-    raise SystemExit("PDF 裡找不到含「日期 / 賽事名稱」的表格，格式可能改了")
+
+HOLIDAY_ROW_RE = re.compile(
+    r'<td class="desc"[^>]*>(.*?)</td>\s*<td class="date"[^>]*>(.*?)</td>',
+    re.S,
+)
+
+
+def parse_holidays(years: list[int]) -> list[dict]:
+    holidays: dict[str, str] = {}
+
+    for year in years:
+        try:
+            html = fetch(HOLIDAY_YEAR_URL.format(year=year))
+        except Exception as error:
+            print(f"  ! 讀取 {year} 年公眾假期失敗：{error}")
+            continue
+
+        for raw_name, raw_date in HOLIDAY_ROW_RE.findall(html):
+            name = strip_html(raw_name)
+            date_text = strip_html(raw_date)
+            if not name or name == "每個星期日" or not date_text:
+                continue
+
+            match = re.search(r"(\d{1,2})\s*月\s*(\d{1,2})\s*日", date_text)
+            if not match:
+                continue
+
+            month, day = (int(part) for part in match.groups())
+            holidays[iso_from_parts(year, month, day)] = name
+
+    return [{"date": date, "name": name} for date, name in sorted(holidays.items())]
+
+
+# ---------------------------------------------------------------------------
+# 合併
+# ---------------------------------------------------------------------------
+
+
+def add_days(iso: str, days: int) -> str:
+    from datetime import timedelta
+
+    base = datetime.strptime(iso, "%Y-%m-%d")
+    return (base + timedelta(days=days)).strftime("%Y-%m-%d")
+
+
+def filter_to_season(web_events: list[dict], pdf_events: list[dict]) -> list[dict]:
+    """
+    分類頁會一直往回列到舊賽季。用 PDF 的賽季範圍當界線，
+    避免把去年的賽事混進今年的行事曆。
+    """
+    pdf_dates = [day["date"] for event in pdf_events for day in event.get("days", [])]
+    if not pdf_dates:
+        return web_events
+
+    start = add_days(min(pdf_dates), -60)
+    end = add_days(max(pdf_dates), 120)
+
+    kept = [
+        event
+        for event in web_events
+        if any(start <= item["date"] <= end for item in event["dates"])
+    ]
+    dropped = len(web_events) - len(kept)
+    if dropped:
+        print(f"  略過 {dropped} 場不在賽季範圍（{start} ~ {end}）的舊賽事")
+    return kept
+
+
+def merge(web_events: list[dict], pdf_events: list[dict]) -> list[dict]:
+    def dates_of(event: dict) -> set[str]:
+        days = event.get("days") or []
+        return {day["date"] for day in days}
+
+    pdf_by_key: dict[str, list[dict]] = {}
+    for event in pdf_events:
+        key = match_key(event.get("titleZh") or event.get("titleEn") or "")
+        if key:
+            pdf_by_key.setdefault(key, []).append(event)
+
+    used: set[int] = set()
+    merged: list[dict] = []
+
+    for web in web_events:
+        key = match_key(web["title"])
+        web_dates = {item["date"] for item in web["dates"]}
+
+        candidates = [event for event in pdf_by_key.get(key, []) if id(event) not in used]
+        # 先找日期有重疊的；名稱正規化後完全相同且只有一個候選時，也視為同一場
+        base = next((event for event in candidates if dates_of(event) & web_dates), None)
+        if base is None and len(candidates) == 1:
+            base = candidates[0]
+
+        if base is None:
+            # 只有 HTML 有：仍是一場真實賽事，只是沒有組別／場地
+            days = [
+                {"date": item["date"], "division": None, "format": None,
+                 "startTime": item["startTime"], "endTime": item["endTime"]}
+                for item in web["dates"]
+            ]
+            merged.append(
+                {
+                    "lot": None,
+                    "titleZh": display_title(web["title"]),
+                    "titleEn": None,
+                    "venueCode": None,
+                    "venue": None,
+                    "organizer": None,
+                    "sanctioned": True,
+                    "remarks": None,
+                    "startTime": None,
+                    "endTime": None,
+                    "membershipEligible": None,
+                    "days": days,
+                    "url": web["url"],
+                    "announcements": web["announcements"],
+                    "registrationDeadline": web["registrationDeadline"],
+                    "sources": ["web"],
+                }
+            )
+            continue
+
+        used.add(id(base))
+
+        # 兩邊都有：HTML 的日期／時間為準，PDF 的組別／賽制保留
+        times_by_date = {item["date"]: item for item in web["dates"]}
+        days = []
+        for day in base.get("days", []):
+            override = times_by_date.pop(day["date"], None)
+            days.append(
+                {
+                    **day,
+                    "startTime": override["startTime"] if override else day.get("startTime"),
+                    "endTime": override["endTime"] if override else day.get("endTime"),
+                }
+            )
+
+        # HTML 多了 PDF 沒有的日期
+        for _, item in sorted(times_by_date.items()):
+            days.append(
+                {"date": item["date"], "division": None, "format": None,
+                 "startTime": item["startTime"], "endTime": item["endTime"]}
+            )
+
+        merged.append(
+            {
+                **base,
+                "titleZh": display_title(web["title"]),
+                "days": days,
+                "url": web["url"],
+                "announcements": web["announcements"],
+                "registrationDeadline": web["registrationDeadline"],
+                "sources": ["web", "pdf"],
+            }
+        )
+
+    # 只剩 PDF 的賽事（賽季後段、官網還沒公布詳情）
+    for events in pdf_by_key.values():
+        for event in events:
+            if id(event) not in used:
+                merged.append(event)
+
+    for event in merged:
+        days = event.get("days") or []
+        dates = [day["date"] for day in days] or [event.get("startDate") or "1970-01-01"]
+
+        event["startDate"] = min(dates)
+        event["endDate"] = max(dates)
+        event["multiDay"] = len(set(dates)) > 1
+        event["days"] = sorted(days, key=lambda item: item["date"])
+
+        # 單日賽事的組別／賽制提到最上層，畫面不用分兩種情況
+        if not event["multiDay"] and len(days) == 1:
+            event.setdefault("division", days[0]["division"])
+            event.setdefault("format", days[0]["format"])
+
+    merged.sort(key=lambda item: (item["startDate"], item.get("titleZh") or ""))
+    return merged
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="同步 HKAA 比賽時間表")
+    parser = argparse.ArgumentParser(description="同步 HKAA 賽事與香港公眾假期")
     parser.add_argument("--pdf", help="用本機 PDF（除錯或離線時用）")
-    parser.add_argument("--output", default="src/data/hkaa-calendar.json", help="輸出檔案路徑")
+    parser.add_argument("--pages", type=int, default=3, help="抓幾頁本地賽事資訊（預設 3）")
+    parser.add_argument("--output", default="src/data/hkaa-calendar.json")
+    parser.add_argument("--holiday-years", default="2026,2027")
     args = parser.parse_args()
+
+    print(f"讀取本地賽事資訊（{args.pages} 頁）…")
+    web_events = parse_web_events(args.pages)
+    print(f"  取得 {len(web_events)} 場")
 
     if args.pdf:
         pdf_path = Path(args.pdf)
         source_url, label = str(pdf_path), ""
+        print(f"使用本機 PDF：{pdf_path}")
     else:
-        source_url, label = find_newest_pdf()
-        print(f"最新一季：{label}\n下載：{source_url}")
+        source_url, label = find_calendar_pdf()
+        print(f"  最新時間表：{label}")
         pdf_path = download(source_url)
 
-    season_match = SEASON_RE.search(label) or SEASON_RE.search(source_url)
-    season = f"{season_match.group(1)}-{season_match.group(2)}" if season_match else None
+    pdf_events = parse_pdf_events(extract_pdf_table(pdf_path))
+    print(f"  PDF 取得 {len(pdf_events)} 場")
 
-    rows = extract(pdf_path)
-    events = parse_days(rows, season or "")
+    web_events = filter_to_season(web_events, pdf_events)
+
+    years = [int(year) for year in args.holiday_years.split(",") if year.strip()]
+    holidays = parse_holidays(years)
+    print(f"  公眾假期 {len(holidays)} 天（{', '.join(map(str, years))}）")
+
+    events = merge(web_events, pdf_events)
+
+    season_match = SEASON_RE.search(label)
+    season = f"{season_match.group(1)}-{season_match.group(2)}" if season_match else None
 
     payload = {
         "source": {
             "url": source_url,
+            "eventsUrl": LOCAL_EVENTS_URL,
+            "holidaysUrl": HOLIDAY_YEAR_URL.format(year=""),
             "label": label,
             "season": season,
             "syncedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         },
         "eventCount": len(events),
         "events": events,
+        "holidays": holidays,
     }
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
-    print(f"寫出 {len(events)} 場賽事 -> {output}")
-    for event in events[:5]:
-        print(f"  {event['startDate']}  {event['titleZh'] or event['titleEn']}")
+    stats = {"web": 0, "pdf": 0, "web+pdf": 0}
+    for event in events:
+        key = "+".join(event.get("sources", []))
+        stats[key] = stats.get(key, 0) + 1
+
+    print(f"寫出 {len(events)} 場 -> {output}")
+    print(f"  來源分佈：{stats}")
     return 0
 
 

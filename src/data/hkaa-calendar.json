@@ -1,9 +1,11 @@
 {
  "source": {
   "url": "https://www.archery.org.hk/system/files/EventCalendar2026-2027_20.pdf",
+  "eventsUrl": "https://www.archery.org.hk/category/%E8%B3%87%E8%A8%8A%E5%88%86%E9%A1%9E/%E6%9C%AC%E5%9C%B0%E8%B3%BD%E4%BA%8B%E8%B3%87%E8%A8%8A",
+  "holidaysUrl": "https://www.gov.hk/tc/about/abouthk/holiday/.htm",
   "label": "2026-27年度 (更新: 30.10.2026)",
   "season": "2026-27",
-  "syncedAt": "2026-11-24T06:05:01+00:00"
+  "syncedAt": "2026-11-24T07:08:27+00:00"
  },
  "eventCount": 22,
  "events": [
@@ -23,13 +25,20 @@
     {
      "date": "2026-04-18",
      "division": "公開組",
-     "format": "反曲弓中級組：雙輪 70米反曲弓初級組：雙輪 30米反曲弓新 秀組：雙輪 18米複合弓中級組：雙輪 50米複合弓初級組：雙 輪 30米"
+     "format": "反曲弓中級組：雙輪 70米反曲弓初級組：雙輪 30米反曲弓新 秀組：雙輪 18米複合弓中級組：雙輪 50米複合弓初級組：雙 輪 30米",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-04-19",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     }
+   ],
+   "sources": [
+    "pdf"
    ],
    "startDate": "2026-04-18",
    "endDate": "2026-04-19",
@@ -37,7 +46,7 @@
   },
   {
    "lot": "2",
-   "titleZh": "新界區際射箭錦標賽暨公開賽2026",
+   "titleZh": "新界區際射箭錦標賽暨公開賽 2026",
    "titleEn": null,
    "venueCode": "NDSG",
    "venue": "北區運動場",
@@ -51,19 +60,34 @@
     {
      "date": "2026-05-23",
      "division": "反曲弓、複合弓",
-     "format": "青少年組及反曲弓新秀 雙輪18米反曲弓初級 雙輪30米 反曲弓中級 雙輪70米反曲弓高級 雙輪70米複合弓初級 雙輪30 米複合弓中級 雙輪50米 複合弓高級 雙輪50米"
+     "format": "青少年組及反曲弓新秀 雙輪18米反曲弓初級 雙輪30米 反曲弓中級 雙輪70米反曲弓高級 雙輪70米複合弓初級 雙輪30 米複合弓中級 雙輪50米 複合弓高級 雙輪50米",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-05-24",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-05-25",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/%E6%96%B0%E7%95%8C%E5%8D%80%E9%9A%9B%E5%B0%84%E7%AE%AD%E9%8C%A6%E6%A8%99%E8%B3%BD%E6%9A%A8%E5%85%AC%E9%96%8B%E8%B3%BD-2026-%E6%9B%B4%E6%96%B0-162026",
+   "announcements": [
+    "已於報名時申請收取比賽收據的參加者，請於6月18日(星期四)或之前填妥以下表格 https://forms.gle/gFXXt2nvixfkUrFM7 ，以便為各位安排寄出收據 。若以團隊/屬會/學校為單位報名，只需提交一份表格即可，謝謝。"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-05-23",
    "endDate": "2026-05-25",
    "multiDay": true
@@ -84,34 +108,55 @@
     {
      "date": "2026-06-13",
      "division": "新秀及初級組",
-     "format": "新秀: 雙輪18米 初組: 雙輪30米"
+     "format": "新秀: 雙輪18米 初組: 雙輪30米",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-06-14",
      "division": "反曲弓高級組",
-     "format": "雙輪70米及淘汰賽"
+     "format": "雙輪70米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-06-20",
      "division": "複合弓高級組",
-     "format": "雙輪50米及淘汰賽"
+     "format": "雙輪50米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-06-21",
      "division": "反曲弓中級組",
-     "format": "雙輪50米及淘汰賽"
+     "format": "雙輪50米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-06-27",
      "division": "複合弓中級組及長青弓射箭賽",
-     "format": "複合弓中級組：雙輪50米及淘汰賽 長青弓射箭賽：雙輪 50米"
+     "format": "複合弓中級組：雙輪50米及淘汰賽 長青弓射箭賽：雙輪 50米",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-06-28",
      "division": "高組團體淘汰賽",
-     "format": "反曲弓70米、複合弓50米"
+     "format": "反曲弓70米、複合弓50米",
+     "startTime": null,
+     "endTime": null
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/2026-2027%E5%B9%B4%E5%BA%A6%E9%A6%99%E6%B8%AF%E7%9B%83%E5%B0%84%E7%AE%AD%E6%AF%94%E8%B3%BD-%E6%9B%B4%E6%96%B0-2462026",
+   "announcements": [
+    "請留意 香港盃(6月28日)的比賽流程有更改，下午團體賽賽事的報到時間將提前至13:15開始"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-06-13",
    "endDate": "2026-06-28",
    "multiDay": true
@@ -128,6 +173,18 @@
    "startTime": null,
    "endTime": null,
    "membershipEligible": false,
+   "days": [
+    {
+     "date": "2026-06-14",
+     "division": "反曲弓及複合弓組",
+     "format": "個人排位",
+     "startTime": null,
+     "endTime": null
+    }
+   ],
+   "sources": [
+    "pdf"
+   ],
    "startDate": "2026-06-14",
    "endDate": "2026-06-14",
    "multiDay": false,
@@ -136,7 +193,7 @@
   },
   {
    "lot": "5",
-   "titleZh": "香港大專聯校射箭錦標賽2026",
+   "titleZh": "香港大專聯校射箭錦標賽 2026",
    "titleEn": null,
    "venueCode": "LSFAR",
    "venue": "藍新福射箭場",
@@ -146,6 +203,25 @@
    "startTime": "07:00",
    "endTime": "19:00",
    "membershipEligible": false,
+   "days": [
+    {
+     "date": "2026-06-28",
+     "division": "反曲弓",
+     "format": "反曲弓新秀組：雙輪18米、反曲弓初級組：雙輪30 米、 反曲弓中級組：男子雙輪 70 米、女子雙輪 60 米、 反曲弓高級組：雙輪 70 米",
+     "startTime": "08:00",
+     "endTime": "18:00"
+    }
+   ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%B0%88%E8%81%AF%E6%A0%A1%E5%B0%84%E7%AE%AD%E9%8C%A6%E6%A8%99%E8%B3%BD-2026-%E6%9B%B4%E6%96%B0-2762026",
+   "announcements": [
+    "已上載 參加者名單、 比賽流程及排靶表",
+    "報名截止日期: 2026年6月12日 (星期五) 下午五時"
+   ],
+   "registrationDeadline": "2026-06-12",
    "startDate": "2026-06-28",
    "endDate": "2026-06-28",
    "multiDay": false,
@@ -154,7 +230,7 @@
   },
   {
    "lot": "6",
-   "titleZh": "大灣區室內射箭公開賽 (香港2026) (國際射箭聯會星章賽)",
+   "titleZh": "大灣區室內射箭公開賽 (香港 2026) (國際射箭聯會星章賽)",
    "titleEn": "Greater Bay Area Indoor Archery Open (Hong Kong 2026) (Star Shoot)",
    "venueCode": "TCSSC",
    "venue": "東昌街體育館",
@@ -168,21 +244,34 @@
     {
      "date": "2026-07-18",
      "division": "男女子複合及反曲弓",
-     "format": "雙輪18米排位賽"
+     "format": "雙輪18米排位賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-07-19",
      "division": "男女子複合及反曲弓",
-     "format": "淘汰賽"
+     "format": "淘汰賽",
+     "startTime": null,
+     "endTime": null
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/%E5%A4%A7%E7%81%A3%E5%8D%80%E5%AE%A4%E5%85%A7%E5%B0%84%E7%AE%AD%E5%85%AC%E9%96%8B%E8%B3%BD-%E9%A6%99%E6%B8%AF-2026-%E5%9C%8B%E9%9A%9B%E5%B0%84%E7%AE%AD%E8%81%AF%E6%9C%83%E6%98%9F%E7%AB%A0%E8%B3%BD-%E6%9B%B4%E6%96%B0-1872026",
+   "announcements": [
+    "已上載 所有組別排位賽成績及淘汰賽排靶表"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-07-18",
    "endDate": "2026-07-19",
    "multiDay": true
   },
   {
    "lot": "7",
-   "titleZh": "孔教學院盃 ─ 亞洲青少年室內射箭公開賽 (香港2026) (國際射箭聯會星章賽)",
+   "titleZh": "孔教學院盃 ─ 亞洲青少年室內射箭公開賽 (香港 2026) (國際射箭聯會星章賽)",
    "titleEn": "Confucian Academy Cup ─ Asian Youth Indoor Archery Open",
    "venueCode": "TCSSC",
    "venue": "東昌街體育館",
@@ -196,36 +285,56 @@
     {
      "date": "2026-07-20",
      "division": "青少年組",
-     "format": "雙輪18米排位賽個人及團體淘汰賽"
+     "format": "雙輪18米排位賽個人及團體淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-07-21",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-07-22",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-07-23",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-07-24",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/%E5%AD%94%E6%95%99%E5%AD%B8%E9%99%A2%E7%9B%83-%E2%94%80-%E4%BA%9E%E6%B4%B2%E9%9D%92%E5%B0%91%E5%B9%B4%E5%AE%A4%E5%85%A7%E5%B0%84%E7%AE%AD%E5%85%AC%E9%96%8B%E8%B3%BD-%E9%A6%99%E6%B8%AF-2026-%E5%9C%8B%E9%9A%9B%E5%B0%84%E7%AE%AD%E8%81%AF%E6%9C%83%E6%98%9F%E7%AB%A0%E8%B3%BD-%E6%9B%B4%E6%96%B0-2272026",
+   "announcements": [
+    "已上載比賽流程及排靶表",
+    "已上載參加者名單"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-07-20",
    "endDate": "2026-07-24",
    "multiDay": true
   },
   {
    "lot": "9",
-   "titleZh": "香港盾射箭比賽",
+   "titleZh": "香港盾射箭比賽 (海外賽事資格計分賽) (集訓隊資格計分賽)",
    "titleEn": "Hong Kong Shield Archery Tournament",
    "venueCode": "SSWSG",
    "venue": "小西灣運動場",
@@ -239,41 +348,63 @@
     {
      "date": "2026-09-12",
      "division": "反曲弓中級組",
-     "format": "雙輪70米及淘汰賽"
+     "format": "雙輪70米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-09-13",
      "division": "複合弓中級組",
-     "format": "雙輪50米及淘汰賽"
+     "format": "雙輪50米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-10-03",
      "division": "反曲弓高級組",
-     "format": "雙輪70米及淘汰賽"
+     "format": "雙輪70米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-10-04",
      "division": "複合弓高級組",
-     "format": "雙輪50米及淘汰賽"
+     "format": "雙輪50米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-10-10",
      "division": "高組團體淘汰賽及新秀組",
-     "format": "高組團體淘汰賽: 反曲弓70米、複合弓50米 新秀組:雙輪18米"
+     "format": "高組團體淘汰賽: 反曲弓70米、複合弓50米 新秀組:雙輪18米",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-10-11",
      "division": "初級組",
-     "format": "初級組:雙輪30米"
+     "format": "初級組:雙輪30米",
+     "startTime": null,
+     "endTime": null
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/2026-2027%E5%B9%B4%E5%BA%A6%E9%A6%99%E6%B8%AF%E7%9B%BE%E5%B0%84%E7%AE%AD%E6%AF%94%E8%B3%BD-%E6%B5%B7%E5%A4%96%E8%B3%BD%E4%BA%8B%E8%B3%87%E6%A0%BC%E8%A8%88%E5%88%86%E8%B3%BD-%E9%9B%86%E8%A8%93%E9%9A%8A%E8%B3%87%E6%A0%BC%E8%A8%88%E5%88%86%E8%B3%BD-%E6%9B%B4%E6%96%B0-6102026",
+   "announcements": [
+    "已上載排靶表及比賽流程",
+    "已上載參加者名單"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-09-12",
    "endDate": "2026-10-11",
    "multiDay": true
   },
   {
    "lot": "8",
-   "titleZh": "香港射箭錦標賽 (星章賽)",
+   "titleZh": "香港射箭錦標賽 (星章賽) (海外賽事資格計分賽) (集訓隊資格計分賽)",
    "titleEn": "HK Target Archery Championship (Star Shoot)",
    "venueCode": "SMVSG",
    "venue": "城門谷運動場",
@@ -287,14 +418,27 @@
     {
      "date": "2026-09-19",
      "division": "所有高級組組別",
-     "format": "反曲弓雙輪70米 複合弓雙輪50米"
+     "format": "反曲弓雙輪70米 複合弓雙輪50米",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-09-20",
      "division": "所有高級組組別",
-     "format": "個人及團體淘汰賽"
+     "format": "個人及團體淘汰賽",
+     "startTime": null,
+     "endTime": null
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/2026-2027%E5%B9%B4%E5%BA%A6%E9%A6%99%E6%B8%AF%E5%B0%84%E7%AE%AD%E9%8C%A6%E6%A8%99%E8%B3%BD-%E6%98%9F%E7%AB%A0%E8%B3%BD-%E6%B5%B7%E5%A4%96%E8%B3%BD%E4%BA%8B%E8%B3%87%E6%A0%BC%E8%A8%88%E5%88%86%E8%B3%BD-%E9%9B%86%E8%A8%93%E9%9A%8A%E8%B3%87%E6%A0%BC%E8%A8%88%E5%88%86%E8%B3%BD-%E6%9B%B4%E6%96%B0-1992026",
+   "announcements": [
+    "請留意 9月20日的比賽流程有更改，下午團體賽賽事的報到時間將延後至16:00開始"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-09-19",
    "endDate": "2026-09-20",
    "multiDay": true
@@ -315,14 +459,28 @@
     {
      "date": "2026-10-18",
      "division": "青少年組",
-     "format": "雙輪18米"
+     "format": "雙輪18米",
+     "startTime": "08:00",
+     "endTime": "18:00"
     },
     {
      "date": "2026-10-25",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": "08:00",
+     "endTime": "18:00"
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/2026-2027%E5%B9%B4%E5%BA%A6%E9%A6%99%E6%B8%AF%E9%9D%92%E5%B0%91%E5%B9%B4%E5%AE%A4%E5%85%A7%E5%B0%84%E7%AE%AD%E5%85%AC%E9%96%8B%E8%B3%BD-%E6%9B%B4%E6%96%B0-2102026",
+   "announcements": [
+    "已上載排靶表及比賽流程",
+    "已上載參加者名單"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-10-18",
    "endDate": "2026-10-25",
    "multiDay": true
@@ -343,14 +501,28 @@
     {
      "date": "2026-11-01",
      "division": "公開組",
-     "format": "雙輪18米排位賽"
+     "format": "雙輪18米排位賽",
+     "startTime": "08:00",
+     "endTime": "18:00"
     },
     {
      "date": "2026-11-08",
      "division": "公開組",
-     "format": "個人及團體淘汰賽"
+     "format": "個人及團體淘汰賽",
+     "startTime": "08:00",
+     "endTime": "18:00"
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/2026-2027%E5%B9%B4%E5%BA%A6%E9%A6%99%E6%B8%AF%E5%AE%A4%E5%85%A7%E5%B0%84%E7%AE%AD%E5%85%AC%E9%96%8B%E8%B3%BD-%E6%98%9F%E7%AB%A0%E8%B3%BD-%E6%9B%B4%E6%96%B0-3112026",
+   "announcements": [
+    "已上載排靶表及比賽流程",
+    "已上載參加者名單"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-11-01",
    "endDate": "2026-11-08",
    "multiDay": true
@@ -367,6 +539,26 @@
    "startTime": "09:00",
    "endTime": "18:00",
    "membershipEligible": false,
+   "days": [
+    {
+     "date": "2026-11-08",
+     "division": "反曲弓組",
+     "format": "高及中級組: 雙輪70米初級組: 雙輪30米 新秀組: 雙輪18米",
+     "startTime": "08:00",
+     "endTime": "18:00"
+    }
+   ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/%E7%AC%AC%E5%9B%9B%E5%8D%81%E5%9B%9B%E5%B1%86%E5%8D%97%E5%8D%80%E5%B0%84%E7%AE%AD%E6%AF%94%E8%B3%BD-%E6%9B%B4%E6%96%B0-23102026",
+   "announcements": [
+    "已上載參加者名單、比賽流程及排靶表",
+    "報名投表日期: 2026年9月8日至14日（以SmartPLAY流動應用程式遞交電子抽籤報名）",
+    "有關比賽詳情請參閱連結： https://www.smartplay.lcsd.gov.hk/programme/detail?activityNo=SN260960ARC"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-11-08",
    "endDate": "2026-11-08",
    "multiDay": false,
@@ -389,14 +581,29 @@
     {
      "date": "2026-11-15",
      "division": "青少年組",
-     "format": "反曲弓青年組：雙輪 70米反曲弓少年組：雙輪 60米 複合弓青年及少年組：雙輪 50米初級組：雙輪 30米 新秀組：雙輪 18米"
+     "format": "反曲弓青年組：雙輪 70米反曲弓少年組：雙輪 60米 複合弓青年及少年組：雙輪 50米初級組：雙輪 30米 新秀組：雙輪 18米",
+     "startTime": "08:00",
+     "endTime": "18:00"
     },
     {
      "date": "2026-12-06",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": "08:00",
+     "endTime": "18:00"
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/2026-2027%E5%B9%B4%E5%BA%A6%E9%A6%99%E6%B8%AF%E9%9D%92%E5%B0%91%E5%B9%B4%E5%AE%A4%E5%A4%96%E5%B0%84%E7%AE%AD%E5%85%AC%E9%96%8B%E8%B3%BD-%E6%9B%B4%E6%96%B0-1112026",
+   "announcements": [
+    "已上載比賽流程及排靶表",
+    "已上載參加者名單",
+    "由於本場賽事與「 慶祝國慶七十七周年北區青少年室外射箭公開賽 」相距不足十個工作天，於 北區 賽升組的射手須於 北區 賽賽事完成後兩天內電郵至 [email&#160;protected] /電話通知秘書處你的作賽意願：保留於原組作賽，惟成績不作計算；或退賽並申請退款。 若 秘書處 沒收到任何通知，則以保留原組作賽，惟成績將不予計算。"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-11-15",
    "endDate": "2026-12-06",
    "multiDay": true
@@ -413,6 +620,25 @@
    "startTime": null,
    "endTime": null,
    "membershipEligible": false,
+   "days": [
+    {
+     "date": "2026-11-29",
+     "division": "公開組及青少年組",
+     "format": "公開初級組: 雙輪30米 公開新秀組及青少年組: 雙輪18米",
+     "startTime": "08:00",
+     "endTime": "18:00"
+    }
+   ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/%E6%85%B6%E7%A5%9D%E5%9C%8B%E6%85%B6%E4%B8%83%E5%8D%81%E4%B8%83%E5%91%A8%E5%B9%B4%E5%8C%97%E5%8D%80%E9%9D%92%E5%B0%91%E5%B9%B4%E5%AE%A4%E5%A4%96%E5%B0%84%E7%AE%AD%E5%85%AC%E9%96%8B%E8%B3%BD-%E6%9B%B4%E6%96%B0-17112026",
+   "announcements": [
+    "已上載比賽流程及排靶表",
+    "已上載參加者名單"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-11-29",
    "endDate": "2026-11-29",
    "multiDay": false,
@@ -421,7 +647,7 @@
   },
   {
    "lot": "15",
-   "titleZh": "雙日單輪射箭比賽(星章賽)",
+   "titleZh": "雙日單輪射箭比賽 (星章賽)",
    "titleEn": "2 Days Event Single FITA (Star Shoot)",
    "venueCode": "SSWSG",
    "venue": "小西灣運動場",
@@ -435,14 +661,27 @@
     {
      "date": "2026-12-12",
      "division": "公開組及青少年組",
-     "format": "遠距離"
+     "format": "遠距離",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2026-12-13",
      "division": "公開組及青少年組",
-     "format": "近距離"
+     "format": "近距離",
+     "startTime": null,
+     "endTime": null
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/2026-2027%E5%B9%B4%E5%BA%A6%E9%9B%99%E6%97%A5%E5%96%AE%E8%BC%AA%E5%B0%84%E7%AE%AD%E6%AF%94%E8%B3%BD-%E6%98%9F%E7%AB%A0%E8%B3%BD-%E6%9B%B4%E6%96%B0-20112026",
+   "announcements": [
+    "已上載初步參加者名單"
+   ],
+   "registrationDeadline": null,
    "startDate": "2026-12-12",
    "endDate": "2026-12-13",
    "multiDay": true
@@ -463,24 +702,41 @@
     {
      "date": "2026-12-20",
      "division": "青少年組",
-     "format": "個人排位賽、個人淘汰賽及團體淘汰賽"
+     "format": "個人排位賽、個人淘汰賽及團體淘汰賽",
+     "startTime": "08:00",
+     "endTime": "20:00"
     },
     {
      "date": "2027-01-03",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": "08:00",
+     "endTime": "20:00"
     },
     {
      "date": "2027-01-10",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": "08:00",
+     "endTime": "20:00"
     },
     {
      "date": "2027-01-17",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": "08:00",
+     "endTime": "20:00"
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/2026-27%E5%B9%B4%E5%BA%A6%E9%A6%99%E6%B8%AF%E9%9D%92%E5%B0%91%E5%B9%B4%E5%AE%A4%E5%85%A7%E5%B0%84%E7%AE%AD%E6%B7%98%E6%B1%B0%E8%B3%BD",
+   "announcements": [
+    "報名截止日期: 2026年11月27日下午5時"
+   ],
+   "registrationDeadline": "2026-11-27T17:00",
    "startDate": "2026-12-20",
    "endDate": "2027-01-17",
    "multiDay": true
@@ -497,6 +753,25 @@
    "startTime": null,
    "endTime": null,
    "membershipEligible": false,
+   "days": [
+    {
+     "date": "2027-01-10",
+     "division": "反曲弓新秀/\n初級及中級組",
+     "format": "新秀組：雙輪18 米 初級組：雙輪30 米 中級組：雙輪70 米",
+     "startTime": "08:00",
+     "endTime": "18:00"
+    }
+   ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/%E7%AC%AC%E5%8D%81%E5%85%AD%E5%B1%86%E6%9D%B1%E5%8D%80%E5%B0%84%E7%AE%AD%E6%AF%94%E8%B3%BD",
+   "announcements": [
+    "有關比賽詳情請參閱以下連結",
+    "https://www.smartplay.lcsd.gov.hk/programme/detail?activityNo=EN261366ARC"
+   ],
+   "registrationDeadline": null,
    "startDate": "2027-01-10",
    "endDate": "2027-01-10",
    "multiDay": false,
@@ -519,14 +794,28 @@
     {
      "date": "2027-01-16",
      "division": "反曲弓新秀/初級",
-     "format": "新秀組:雙輪18米 初級組:雙輪30米"
+     "format": "新秀組:雙輪18米 初級組:雙輪30米",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2027-01-17",
      "division": "複合弓初級",
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     }
    ],
+   "sources": [
+    "web",
+    "pdf"
+   ],
+   "url": "https://www.archery.org.hk/content/%E7%AC%AC%E4%BA%8C%E5%8D%81%E5%85%AB%E5%B1%86%E5%B1%AF%E9%96%80%E5%BA%B7%E6%A8%82%E9%AB%94%E8%82%B2%E4%B8%AD%E5%BF%83%E5%B0%84%E7%AE%AD%E6%AF%94%E8%B3%BD",
+   "announcements": [
+    "有關比賽詳情請參閱以下連結",
+    "https://www.smartplay.lcsd.gov.hk/programme/detail?activityNo=WSG264364ARC"
+   ],
+   "registrationDeadline": null,
    "startDate": "2027-01-16",
    "endDate": "2027-01-17",
    "multiDay": true
@@ -547,13 +836,20 @@
     {
      "date": "2027-01-30",
      "division": "反曲弓新秀/初級",
-     "format": "反曲弓高級組: 雙輪70米 男子反曲弓中級組: 雙輪70米；女子雙輪60米 複合弓中級組及高級組: 雙輪50米 初級組: 雙輪30米 新秀組: 雙輪18米"
+     "format": "反曲弓高級組: 雙輪70米 男子反曲弓中級組: 雙輪70米；女子雙輪60米 複合弓中級組及高級組: 雙輪50米 初級組: 雙輪30米 新秀組: 雙輪18米",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2027-01-31",
      "division": null,
-     "format": null
+     "format": null,
+     "startTime": null,
+     "endTime": null
     }
+   ],
+   "sources": [
+    "pdf"
    ],
    "startDate": "2027-01-30",
    "endDate": "2027-01-31",
@@ -575,18 +871,27 @@
     {
      "date": "2027-02-20",
      "division": "複合弓組",
-     "format": "複合弓雙輪50米及淘汰賽"
+     "format": "複合弓雙輪50米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2027-02-21",
      "division": "反曲弓組",
-     "format": "反曲弓雙輪70米及淘汰賽"
+     "format": "反曲弓雙輪70米及淘汰賽",
+     "startTime": null,
+     "endTime": null
     },
     {
      "date": "2027-02-28",
      "division": "所有組別",
-     "format": "個人及團體淘汰賽"
+     "format": "個人及團體淘汰賽",
+     "startTime": null,
+     "endTime": null
     }
+   ],
+   "sources": [
+    "pdf"
    ],
    "startDate": "2027-02-20",
    "endDate": "2027-02-28",
@@ -604,6 +909,18 @@
    "startTime": null,
    "endTime": null,
    "membershipEligible": false,
+   "days": [
+    {
+     "date": "2027-02-21",
+     "division": "反曲弓新秀/\n反曲弓及複合弓初級組",
+     "format": "新秀組：雙輪18 米初級組：雙輪30 米",
+     "startTime": null,
+     "endTime": null
+    }
+   ],
+   "sources": [
+    "pdf"
+   ],
    "startDate": "2027-02-21",
    "endDate": "2027-02-21",
    "multiDay": false,
@@ -622,11 +939,161 @@
    "startTime": "09:00",
    "endTime": "18:00",
    "membershipEligible": false,
+   "days": [
+    {
+     "date": "2027-02-28",
+     "division": "反曲弓新秀、初級及中級組",
+     "format": "新秀組:雙輪18米初級組:雙輪30米 中級組:雙輪50米",
+     "startTime": null,
+     "endTime": null
+    }
+   ],
+   "sources": [
+    "pdf"
+   ],
    "startDate": "2027-02-28",
    "endDate": "2027-02-28",
    "multiDay": false,
    "division": "反曲弓新秀、初級及中級組",
    "format": "新秀組:雙輪18米初級組:雙輪30米 中級組:雙輪50米"
+  }
+ ],
+ "holidays": [
+  {
+   "date": "2026-01-01",
+   "name": "一月一日"
+  },
+  {
+   "date": "2026-02-17",
+   "name": "農曆年初一"
+  },
+  {
+   "date": "2026-02-18",
+   "name": "農曆年初二"
+  },
+  {
+   "date": "2026-02-19",
+   "name": "農曆年初三"
+  },
+  {
+   "date": "2026-04-03",
+   "name": "耶穌受難節"
+  },
+  {
+   "date": "2026-04-04",
+   "name": "耶穌受難節翌日"
+  },
+  {
+   "date": "2026-04-06",
+   "name": "清明節翌日"
+  },
+  {
+   "date": "2026-04-07",
+   "name": "復活節星期一翌日"
+  },
+  {
+   "date": "2026-05-01",
+   "name": "勞動節"
+  },
+  {
+   "date": "2026-05-25",
+   "name": "佛誕翌日"
+  },
+  {
+   "date": "2026-06-19",
+   "name": "端午節"
+  },
+  {
+   "date": "2026-07-01",
+   "name": "香港特別行政區成立紀念日"
+  },
+  {
+   "date": "2026-09-26",
+   "name": "中秋節翌日"
+  },
+  {
+   "date": "2026-10-01",
+   "name": "國慶日"
+  },
+  {
+   "date": "2026-10-19",
+   "name": "重陽節翌日"
+  },
+  {
+   "date": "2026-12-25",
+   "name": "聖誕節"
+  },
+  {
+   "date": "2026-12-26",
+   "name": "聖誕節後第一個周日"
+  },
+  {
+   "date": "2027-01-01",
+   "name": "一月一日"
+  },
+  {
+   "date": "2027-02-06",
+   "name": "農曆年初一"
+  },
+  {
+   "date": "2027-02-08",
+   "name": "農曆年初三"
+  },
+  {
+   "date": "2027-02-09",
+   "name": "農曆年初四"
+  },
+  {
+   "date": "2027-03-26",
+   "name": "耶穌受難節"
+  },
+  {
+   "date": "2027-03-27",
+   "name": "耶穌受難節翌日"
+  },
+  {
+   "date": "2027-03-29",
+   "name": "復活節星期一"
+  },
+  {
+   "date": "2027-04-05",
+   "name": "清明節"
+  },
+  {
+   "date": "2027-05-01",
+   "name": "勞動節"
+  },
+  {
+   "date": "2027-05-13",
+   "name": "佛誕"
+  },
+  {
+   "date": "2027-06-09",
+   "name": "端午節"
+  },
+  {
+   "date": "2027-07-01",
+   "name": "香港特別行政區成立紀念日"
+  },
+  {
+   "date": "2027-09-16",
+   "name": "中秋節翌日"
+  },
+  {
+   "date": "2027-10-01",
+   "name": "國慶日"
+  },
+  {
+   "date": "2027-10-08",
+   "name": "重陽節"
+  },
+  {
+   "date": "2027-12-25",
+   "name": "聖誕節"
+  },
+  {
+   "date": "2027-12-27",
+   "name": "聖誕節後第一個周日"
   }
  ]
 }

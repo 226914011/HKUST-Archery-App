@@ -8,10 +8,13 @@ import {
   eventDays,
   eventsOnDate,
   eventTitle,
+  formatDayTime,
+  formatDeadline,
   formatEventDates,
   formatEventTime,
   formatLongDate,
   groupByMonth,
+  holidayFor,
   monthKey,
   monthLabel,
   monthOf,
@@ -26,6 +29,10 @@ import { formatDateTime } from '../../utils/format';
 
 // 賽程是打包進來的 JSON，所以沒有載入中、沒有錯誤、也沒有網路請求。
 const calendar = calendarJson as unknown as HkaaCalendar;
+
+/** 公眾假期（GovHK）。資料是靜態的，算一次就夠。 */
+const HOLIDAYS = calendar.holidays ?? [];
+const HOLIDAY_DATES: ReadonlySet<string> = new Set(HOLIDAYS.map((holiday) => holiday.date));
 
 /** 所有「真的有賽事」的日期（跨日賽事只標實際比賽的那幾天）。資料是靜態的，算一次就夠。 */
 const MARKED_DATES: ReadonlySet<string> = (() => {
@@ -139,6 +146,7 @@ export default function CalendarScreen() {
             today={today}
             selectedDate={selectedDate}
             markedDates={MARKED_DATES}
+            holidayDates={HOLIDAY_DATES}
             onSelectDate={setSelectedDate}
           />
 
@@ -146,6 +154,14 @@ export default function CalendarScreen() {
             <Text style={styles.dayHeading}>
               {selectedDate ? formatLongDate(selectedDate) : '點日期查看當日賽事'}
             </Text>
+
+            {selectedDate && holidayFor(HOLIDAYS, selectedDate) ? (
+              <View style={styles.holidayChip}>
+                <Text style={styles.holidayChipText}>
+                  公眾假期 · {holidayFor(HOLIDAYS, selectedDate)}
+                </Text>
+              </View>
+            ) : null}
 
             {selectedDate === null ? null : dayEvents.length === 0 ? (
               <Text style={styles.emptyHint}>這天沒有賽事。</Text>
@@ -206,8 +222,10 @@ function Segment({ label, active, onPress }: { label: string; active: boolean; o
 function DayEventCard({ event, day }: { event: HkaaEvent; day: HkaaDay | null }) {
   const division = day?.division ?? event.division ?? null;
   const format = day?.format ?? event.format ?? null;
-  const time = formatEventTime(event);
+  const time = (day ? formatDayTime(day) : null) ?? formatEventTime(event);
+  const deadline = formatDeadline(event.registrationDeadline);
   const meta = [event.venue, time].filter(Boolean).join(' · ');
+  const announcements = event.announcements ?? [];
 
   return (
     <View style={[styles.card, styles.cardPadded]}>
@@ -215,6 +233,12 @@ function DayEventCard({ event, day }: { event: HkaaEvent; day: HkaaDay | null })
       {meta ? <Text style={styles.eventMeta}>{meta}</Text> : null}
       {division ? <Text style={styles.dayDivision}>{division}</Text> : null}
       {format ? <Text style={styles.dayFormat}>{format}</Text> : null}
+      {deadline ? <Text style={styles.deadline}>報名截止 {deadline}</Text> : null}
+      {announcements.map((note) => (
+        <Text key={note} style={styles.announcement}>
+          · {note}
+        </Text>
+      ))}
       {event.organizer ? <Text style={styles.dayMeta}>籌備：{event.organizer}</Text> : null}
     </View>
   );
@@ -312,12 +336,25 @@ function EventRow({ event, expanded, onPress, dimmed }: RowProps) {
                 <View style={styles.detailTextBlock}>
                   <Text style={styles.detailDivision}>{day.division ?? '—'}</Text>
                   {day.format ? <Text style={styles.detailFormat}>{day.format}</Text> : null}
+                  {formatDayTime(day) ? (
+                    <Text style={styles.detailFormat}>{formatDayTime(day)}</Text>
+                  ) : null}
                 </View>
               </View>
             ))
           )}
 
           <View style={styles.detailFooter}>
+            {formatDeadline(event.registrationDeadline) ? (
+              <Text style={styles.detailDeadline}>
+                報名截止 {formatDeadline(event.registrationDeadline)}
+              </Text>
+            ) : null}
+            {(event.announcements ?? []).map((note) => (
+              <Text key={note} style={styles.detailMeta}>
+                · {note}
+              </Text>
+            ))}
             {event.organizer ? <Text style={styles.detailMeta}>籌備：{event.organizer}</Text> : null}
             {event.membershipEligible !== null ? (
               <Text style={styles.detailMeta}>
@@ -426,6 +463,18 @@ const styles = StyleSheet.create({
   dayDivision: { fontSize: 13, fontWeight: '700', color: colors.text, marginTop: 8 },
   dayFormat: { fontSize: 12, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
   dayMeta: { fontSize: 11, color: colors.textMuted, marginTop: 6 },
+  deadline: { fontSize: 12, fontWeight: '700', color: colors.danger, marginTop: 8 },
+  announcement: { fontSize: 12, color: colors.textMuted, marginTop: 3, lineHeight: 17 },
+
+  holidayChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.dangerSoft,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginBottom: 10,
+  },
+  holidayChipText: { fontSize: 12, fontWeight: '700', color: colors.danger },
 
   detail: {
     borderTopWidth: 1,
@@ -440,6 +489,7 @@ const styles = StyleSheet.create({
   detailDivision: { fontSize: 13, fontWeight: '700', color: colors.text },
   detailFormat: { fontSize: 12, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
   detailFooter: { marginTop: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
+  detailDeadline: { fontSize: 12, fontWeight: '700', color: colors.danger, lineHeight: 18 },
   detailMeta: { fontSize: 12, color: colors.textMuted, lineHeight: 18 },
 
   footnote: { fontSize: 11, color: colors.textMuted, lineHeight: 17, marginTop: 24 },

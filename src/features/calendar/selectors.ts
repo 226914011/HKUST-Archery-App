@@ -5,7 +5,7 @@
  * 畫面只負責把結果排出來。
  */
 
-import { HkaaDay, HkaaEvent } from './types';
+import { HkaaDay, HkaaEvent, Holiday } from './types';
 
 /** 賽事名稱：優先用中文，沒有才退回英文 */
 export function eventTitle(event: HkaaEvent): string {
@@ -24,10 +24,39 @@ export function formatEventDates(event: HkaaEvent): string {
   return `${shortDate(event.startDate)} – ${shortDate(event.endDate)}`;
 }
 
-/** "07:00 - 19:00"，沒有時間就回 null */
+/**
+ * "07:00 - 19:00"。優先使用逐日時間（官網文章比較準），
+ * 沒有才退回賽事層級的時間。
+ */
 export function formatEventTime(event: HkaaEvent): string | null {
-  if (!event.startTime && !event.endTime) return null;
-  return `${event.startTime ?? '?'} - ${event.endTime ?? '?'}`;
+  const dayWithTime = event.days?.find((day) => day.startTime || day.endTime);
+  const start = dayWithTime?.startTime ?? event.startTime;
+  const end = dayWithTime?.endTime ?? event.endTime;
+  if (!start && !end) return null;
+  return `${start ?? '?'} - ${end ?? '?'}`;
+}
+
+export function formatDayTime(day: HkaaDay): string | null {
+  if (!day.startTime && !day.endTime) return null;
+  return `${day.startTime ?? '?'} - ${day.endTime ?? '?'}`;
+}
+
+/** 該日期是否為公眾假期；回傳假期名稱 */
+export function holidayFor(holidays: readonly Holiday[] | undefined, date: string): string | null {
+  if (!holidays) return null;
+  return holidays.find((holiday) => holiday.date === date)?.name ?? null;
+}
+
+/** 報名截止日 "2026-11-27" / "2026-11-27T17:00" → "11月27日 17:00" */
+export function formatDeadline(deadline: string | null | undefined): string | null {
+  if (!deadline) return null;
+
+  const date = deadline.slice(0, 10);
+  const time = deadline.length > 10 ? deadline.slice(11, 16) : '';
+  const { month } = monthOf(date);
+  const day = Number(date.slice(8, 10));
+
+  return `${month}月${day}日${time ? ` ${time}` : ''}`;
 }
 
 /** 把單日賽事也正規化成逐日明細，畫面就不用分兩種情況 */
