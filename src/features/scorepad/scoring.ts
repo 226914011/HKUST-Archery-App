@@ -7,8 +7,10 @@
 import { createId } from './ids';
 import {
   Arrow,
+  clampArrowsPerEnd,
+  clampDistance,
+  clampEndsPlanned,
   End,
-  MIN_ENDS,
   Round,
   RoundSetup,
   RoundSummary,
@@ -40,13 +42,13 @@ export function createEmptyEnd(index: number): End {
 }
 
 export function createRound(setup: RoundSetup, now: Date = new Date()): Round {
-  const endsPlanned = Math.max(MIN_ENDS, Math.round(setup.endsPlanned));
   return {
     id: createId('round'),
     createdAt: now.toISOString(),
-    distance: setup.distance,
-    arrowsPerEnd: setup.arrowsPerEnd,
-    endsPlanned,
+    // 一律夾在合法範圍，避免自訂輸入把奇怪的數字帶進資料層
+    distance: clampDistance(setup.distance),
+    arrowsPerEnd: clampArrowsPerEnd(setup.arrowsPerEnd),
+    endsPlanned: clampEndsPlanned(setup.endsPlanned),
     ends: [createEmptyEnd(1)],
   };
 }

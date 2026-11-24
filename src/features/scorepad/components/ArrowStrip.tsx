@@ -4,6 +4,7 @@ import type { ScrollViewInstance } from 'react-native';
 
 import { colors } from '../../../theme/colors';
 import { optionForArrow } from '../faceColors';
+import { endTotal } from '../scoring';
 import { Round } from '../types';
 import { SelectedArrow } from '../useActiveRound';
 
@@ -14,13 +15,16 @@ interface Props {
 }
 
 /**
- * 已射出的箭，依組橫向排列並自動捲到最新一箭。
+ * 已射出的箭。
  *
- * 點任何一箭就選取它，接著按分數色塊即可修改 —— 這比開一個彈窗編輯快得多，
- * 也是「射錯一箭」唯一不痛苦的補救方式。
+ * 一組一行，新的一組直接往下開新行，所以整輪的形狀一眼看得出來
+ * （前幾組穩不穩、哪一組掉分）。區塊有自己的捲動，射到後面幾組時
+ * 會自動捲到最新一行，不會把計分盤擠掉。
+ *
+ * 點任何一箭就選取它，接著按分數色塊即可修改。
  */
 export default function ArrowStrip({ round, selected, onSelect }: Props) {
-  // React Native 0.88 起，ScrollView 的 ref 型別是 ScrollViewInstance（不再是元件型別）
+  // React Native 0.88 起，ScrollView 的 ref 型別是 ScrollViewInstance
   const scrollRef = useRef<ScrollViewInstance>(null);
   const endsWithArrows = round.ends.filter((end) => end.arrows.length > 0);
 
@@ -36,14 +40,15 @@ export default function ArrowStrip({ round, selected, onSelect }: Props) {
     <View style={styles.container}>
       <ScrollView
         ref={scrollRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
+        style={styles.scroll}
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
       >
         {endsWithArrows.map((end) => (
-          <View key={end.id} style={styles.group}>
-            <Text style={styles.groupLabel}>{end.index}</Text>
+          <View key={end.id} style={styles.row}>
+            <Text style={styles.rowIndex}>{end.index}</Text>
+
             <View style={styles.arrows}>
               {end.arrows.map((arrow, index) => {
                 const option = optionForArrow(arrow.score, arrow.isX);
@@ -68,6 +73,8 @@ export default function ArrowStrip({ round, selected, onSelect }: Props) {
                 );
               })}
             </View>
+
+            <Text style={styles.rowTotal}>{endTotal(end.arrows)}</Text>
           </View>
         ))}
       </ScrollView>
@@ -77,40 +84,53 @@ export default function ArrowStrip({ round, selected, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    height: 64,
+    maxHeight: 170,
+    minHeight: 64,
     justifyContent: 'center',
     backgroundColor: colors.surface,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
+    overflow: 'hidden',
   },
-  content: { paddingHorizontal: 10, alignItems: 'center' },
+  content: { paddingHorizontal: 10, paddingVertical: 6 },
+  // 讓捲動區被容器的 maxHeight 夾住，組數多時才真的能捲
+  scroll: { flexGrow: 0, flexShrink: 1 },
   placeholder: { color: colors.textMuted, fontSize: 13, textAlign: 'center' },
-  group: { flexDirection: 'row', alignItems: 'center', marginRight: 14 },
-  groupLabel: {
+
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
+  rowIndex: {
+    width: 18,
     fontSize: 10,
-    color: colors.textMuted,
-    marginRight: 5,
     fontWeight: '700',
-    width: 12,
+    color: colors.textMuted,
     textAlign: 'center',
   },
-  arrows: { flexDirection: 'row' },
+  arrows: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
+  rowTotal: {
+    width: 32,
+    fontSize: 13,
+    fontWeight: '800',
+    color: colors.text,
+    textAlign: 'right',
+  },
+
   chip: {
-    width: 38,
-    height: 38,
-    borderRadius: 9,
-    borderWidth: 2,
+    width: 30,
+    height: 30,
+    borderRadius: 7,
+    borderWidth: 1,
     borderColor: 'rgba(18, 22, 28, 0.10)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 5,
+    marginRight: 4,
+    marginVertical: 2,
   },
   chipSelected: {
     borderColor: colors.hkustBlue,
-    borderWidth: 3,
-    transform: [{ scale: 1.08 }],
+    borderWidth: 2,
+    transform: [{ scale: 1.06 }],
   },
   chipPressed: { opacity: 0.75 },
-  chipText: { fontSize: 17, fontWeight: '800' },
+  chipText: { fontSize: 14, fontWeight: '800' },
 });

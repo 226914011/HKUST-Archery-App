@@ -17,7 +17,15 @@ import {
   toRoundSummary,
   undoArrow,
 } from '../scoring';
-import { presetFor, Round } from '../types';
+import {
+  clampArrowsPerEnd,
+  clampDistance,
+  MAX_ARROWS_PER_END,
+  MAX_DISTANCE_M,
+  MIN_DISTANCE_M,
+  presetFor,
+  Round,
+} from '../types';
 
 const T0 = new Date('2026-11-24T02:00:00.000Z');
 
@@ -246,5 +254,45 @@ describe('toRoundSummary', () => {
     expect(summary.arrowCount).toBe(3);
     expect(summary.xCount).toBe(1);
     expect(summary.finishedAt).toBeUndefined();
+  });
+});
+
+describe('自訂距離與每組箭數', () => {
+  it('超出範圍的值會被夾回合法區間', () => {
+    expect(clampDistance(0)).toBe(MIN_DISTANCE_M);
+    expect(clampDistance(500)).toBe(MAX_DISTANCE_M);
+    expect(clampDistance(25.4)).toBe(25);
+    expect(clampDistance(Number.NaN)).toBe(70);
+
+    expect(clampArrowsPerEnd(0)).toBe(1);
+    expect(clampArrowsPerEnd(99)).toBe(MAX_ARROWS_PER_END);
+    expect(clampArrowsPerEnd(4.6)).toBe(5);
+  });
+
+  it('createRound 接受非標準的自訂組合', () => {
+    const custom = createRound({ distance: 25, arrowsPerEnd: 5, endsPlanned: 4 }, T0);
+
+    expect(custom.distance).toBe(25);
+    expect(custom.arrowsPerEnd).toBe(5);
+    expect(custom.endsPlanned).toBe(4);
+    expect(expectedArrowCount(custom)).toBe(20);
+  });
+
+  it('createRound 會擋掉離譜的輸入', () => {
+    const wild = createRound({ distance: 900, arrowsPerEnd: 99, endsPlanned: 0 }, T0);
+
+    expect(wild.distance).toBe(MAX_DISTANCE_M);
+    expect(wild.arrowsPerEnd).toBe(MAX_ARROWS_PER_END);
+    expect(wild.endsPlanned).toBe(1);
+  });
+
+  it('自訂每組箭數時，一組滿了就換下一組', () => {
+    const round = createRound({ distance: 25, arrowsPerEnd: 4, endsPlanned: 2 }, T0);
+    const four = shoot(round, [10, 10, 10, 10]);
+
+    expect(four.ends).toHaveLength(1);
+    const next = addArrow(four, createArrow(9));
+    expect(next.ends).toHaveLength(2);
+    expect(next.ends[1].arrows).toHaveLength(1);
   });
 });

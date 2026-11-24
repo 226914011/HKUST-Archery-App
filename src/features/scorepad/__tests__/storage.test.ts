@@ -130,7 +130,7 @@ describe('RoundRepository', () => {
       [STORAGE_KEYS.active]: JSON.stringify({
         id: 'r1',
         createdAt: '2026-01-01T00:00:00.000Z',
-        distance: 99,
+        distance: 500,
         arrowsPerEnd: 6,
         endsPlanned: 6,
         ends: [],

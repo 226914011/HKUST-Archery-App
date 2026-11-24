@@ -1,13 +1,15 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import ArrowStrip from '../components/ArrowStrip';
 import ScoreButton from '../components/ScoreButton';
 import SetupPanel from '../components/SetupPanel';
+import { addArrow, createArrow, createRound } from '../scoring';
 import { optionForArrow, SCORE_GRID_ROWS, SCORE_OPTIONS } from '../faceColors';
 import { presetFor } from '../types';
 
-// 注意：@testing-library/react-native v14 的 render 回傳 Promise，必須 await，
-// 否則 screen 還沒綁定，所有查詢都會拋 "render function has not been called"。
+// 注意：@testing-library/react-native v14 的 render 與 fireEvent 都是非同步的，
+// 兩者都要 await，否則會出現 act() 重疊、screen 仍指向上一個測試的樹。
 
 describe('SetupPanel', () => {
   const setup = presetFor(18); // 18m · 每組 3 箭 · 10 組
@@ -21,7 +23,7 @@ describe('SetupPanel', () => {
     const onChange = jest.fn();
     await render(<SetupPanel setup={setup} onChange={onChange} onStart={jest.fn()} />);
 
-    fireEvent.press(screen.getByLabelText('70 公尺'));
+    await fireEvent.press(screen.getByLabelText('70 公尺'));
     expect(onChange).toHaveBeenCalledWith(presetFor(70));
   });
 
@@ -29,7 +31,7 @@ describe('SetupPanel', () => {
     const onChange = jest.fn();
     await render(<SetupPanel setup={setup} onChange={onChange} onStart={jest.fn()} />);
 
-    fireEvent.press(screen.getByLabelText('增加一組'));
+    await fireEvent.press(screen.getByLabelText('增加一組'));
     expect(onChange).toHaveBeenCalledWith({ ...setup, endsPlanned: 11 });
   });
 
@@ -38,7 +40,7 @@ describe('SetupPanel', () => {
     const singleEnd = { ...setup, endsPlanned: 1 };
     await render(<SetupPanel setup={singleEnd} onChange={onChange} onStart={jest.fn()} />);
 
-    fireEvent.press(screen.getByLabelText('減少一組'));
+    await fireEvent.press(screen.getByLabelText('減少一組'));
     expect(onChange).toHaveBeenCalledWith({ ...singleEnd, endsPlanned: 1 });
   });
 
@@ -46,8 +48,39 @@ describe('SetupPanel', () => {
     const onStart = jest.fn();
     await render(<SetupPanel setup={setup} onChange={jest.fn()} onStart={onStart} />);
 
-    fireEvent.press(screen.getByText('開始計分'));
+    await fireEvent.press(screen.getByText('開始計分'));
     expect(onStart).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('SetupPanel 的自訂值', () => {
+  const setup = presetFor(18);
+
+  it('可以直接輸入自訂距離', async () => {
+    const onChange = jest.fn();
+    await render(<SetupPanel setup={setup} onChange={onChange} onStart={jest.fn()} />);
+
+    await fireEvent.changeText(screen.getByLabelText('自訂距離（公尺）'), '25');
+    expect(onChange).toHaveBeenLastCalledWith({ ...setup, distance: 25 });
+  });
+
+  it('可以直接輸入自訂每組箭數', async () => {
+    const onChange = jest.fn();
+    await render(<SetupPanel setup={setup} onChange={onChange} onStart={jest.fn()} />);
+
+    await fireEvent.changeText(screen.getByLabelText('自訂每組箭數'), '5');
+    expect(onChange).toHaveBeenLastCalledWith({ ...setup, arrowsPerEnd: 5 });
+  });
+
+  it('低於下限的值在失焦後被夾回下限', async () => {
+    const onChange = jest.fn();
+    await render(<SetupPanel setup={setup} onChange={onChange} onStart={jest.fn()} />);
+
+    const field = screen.getByLabelText('自訂距離（公尺）');
+    await fireEvent.changeText(field, '0');
+    await fireEvent(field, 'blur');
+
+    expect(onChange).toHaveBeenLastCalledWith({ ...setup, distance: 1 });
   });
 });
 
@@ -57,7 +90,7 @@ describe('ScoreButton', () => {
     const xOption = SCORE_OPTIONS[0];
 
     await render(<ScoreButton option={xOption} onPress={onPress} />);
-    fireEvent.press(screen.getByLabelText('X 環，內十'));
+    await fireEvent.press(screen.getByLabelText('X 環，內十'));
 
     expect(onPress).toHaveBeenCalledWith(xOption);
   });
@@ -66,8 +99,24 @@ describe('ScoreButton', () => {
     const onPress = jest.fn();
     await render(<ScoreButton option={SCORE_OPTIONS[1]} onPress={onPress} disabled />);
 
-    fireEvent.press(screen.getByLabelText('10 分'));
+    await fireEvent.press(screen.getByLabelText('10 分'));
     expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe('ArrowStrip', () => {
+  it('每一組各自一行並顯示該組小計', async () => {
+    const first = createRound(presetFor(18)); // 每組 3 箭
+    const three = [10, 9, 8].reduce((acc, score) => addArrow(acc, createArrow(score)), first);
+    const round = addArrow(three, createArrow(10)); // 第二組的第一箭
+
+    await render(<ArrowStrip round={round} selected={null} onSelect={jest.fn()} />);
+
+    // 4 支箭都可以點擊修改
+    expect(screen.getAllByLabelText(/點一下可修改/)).toHaveLength(4);
+    // 兩組的行首標號與第一組小計
+    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.getByText('27')).toBeTruthy();
   });
 });
 

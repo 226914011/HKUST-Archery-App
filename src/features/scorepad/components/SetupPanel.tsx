@@ -4,15 +4,18 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../../theme/colors';
 import {
   ARROWS_PER_END_OPTIONS,
-  ArrowsPerEnd,
   DISTANCES,
-  Distance,
+  MAX_ARROWS_PER_END,
+  MAX_DISTANCE_M,
   MAX_ENDS,
+  MIN_ARROWS_PER_END,
+  MIN_DISTANCE_M,
   MIN_ENDS,
   presetFor,
   RoundSetup,
 } from '../types';
 import ActionButton from './ActionButton';
+import NumberField from './NumberField';
 
 interface Props {
   setup: RoundSetup;
@@ -21,15 +24,6 @@ interface Props {
 }
 
 export default function SetupPanel({ setup, onChange, onStart }: Props) {
-  function selectDistance(distance: Distance) {
-    // 換距離就套用該距離的標準賽制，省掉兩個決定
-    onChange(presetFor(distance));
-  }
-
-  function selectArrows(arrowsPerEnd: ArrowsPerEnd) {
-    onChange({ ...setup, arrowsPerEnd });
-  }
-
   function changeEnds(delta: number) {
     const next = Math.min(MAX_ENDS, Math.max(MIN_ENDS, setup.endsPlanned + delta));
     onChange({ ...setup, endsPlanned: next });
@@ -40,7 +34,9 @@ export default function SetupPanel({ setup, onChange, onStart }: Props) {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.heading}>新回合</Text>
-      <Text style={styles.subheading}>先選距離，箭數與組數會自動帶入標準賽制。</Text>
+      <Text style={styles.subheading}>
+        快捷鍵會套用標準賽制；下面也可以直接輸入任何自訂數值。
+      </Text>
 
       <Text style={styles.sectionLabel}>距離</Text>
       <View style={styles.chipRow}>
@@ -49,7 +45,7 @@ export default function SetupPanel({ setup, onChange, onStart }: Props) {
           return (
             <Pressable
               key={distance}
-              onPress={() => selectDistance(distance)}
+              onPress={() => onChange(presetFor(distance))}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
               accessibilityLabel={`${distance} 公尺`}
@@ -60,6 +56,15 @@ export default function SetupPanel({ setup, onChange, onStart }: Props) {
           );
         })}
       </View>
+      <NumberField
+        label="自訂距離"
+        value={setup.distance}
+        min={MIN_DISTANCE_M}
+        max={MAX_DISTANCE_M}
+        suffix="m"
+        accessibilityLabel="自訂距離（公尺）"
+        onChange={(distance) => onChange({ ...setup, distance })}
+      />
 
       <Text style={styles.sectionLabel}>每組箭數</Text>
       <View style={styles.chipRow}>
@@ -68,7 +73,7 @@ export default function SetupPanel({ setup, onChange, onStart }: Props) {
           return (
             <Pressable
               key={count}
-              onPress={() => selectArrows(count)}
+              onPress={() => onChange({ ...setup, arrowsPerEnd: count })}
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
               accessibilityLabel={`每組 ${count} 箭`}
@@ -79,6 +84,15 @@ export default function SetupPanel({ setup, onChange, onStart }: Props) {
           );
         })}
       </View>
+      <NumberField
+        label="自訂每組箭數"
+        value={setup.arrowsPerEnd}
+        min={MIN_ARROWS_PER_END}
+        max={MAX_ARROWS_PER_END}
+        suffix="箭"
+        accessibilityLabel="自訂每組箭數"
+        onChange={(arrowsPerEnd) => onChange({ ...setup, arrowsPerEnd })}
+      />
 
       <Text style={styles.sectionLabel}>組數</Text>
       <View style={styles.stepper}>
@@ -126,10 +140,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: colors.textMuted,
-    marginTop: 26,
+    marginTop: 24,
     marginBottom: 10,
   },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 },
   chip: {
     minHeight: 52,
     minWidth: 74,
@@ -168,7 +182,7 @@ const styles = StyleSheet.create({
   stepValue: { fontSize: 30, fontWeight: '800', color: colors.text },
   stepUnit: { fontSize: 14, color: colors.textMuted, marginLeft: 4 },
   summary: {
-    marginTop: 28,
+    marginTop: 26,
     marginBottom: 18,
     padding: 14,
     borderRadius: 12,

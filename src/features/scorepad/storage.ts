@@ -10,7 +10,16 @@
  */
 
 import { toRoundSummary } from './scoring';
-import { ArrowsPerEnd, Distance, Round, RoundSummary } from './types';
+import {
+  ArrowsPerEnd,
+  Distance,
+  MAX_ARROWS_PER_END,
+  MAX_DISTANCE_M,
+  MIN_ARROWS_PER_END,
+  MIN_DISTANCE_M,
+  Round,
+  RoundSummary,
+} from './types';
 
 export interface KeyValueStore {
   getItem(key: string): Promise<string | null>;
@@ -53,12 +62,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function isValidIntegerInRange(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
 function isDistance(value: unknown): value is Distance {
-  return value === 18 || value === 30 || value === 50 || value === 70;
+  return isValidIntegerInRange(value, MIN_DISTANCE_M, MAX_DISTANCE_M);
 }
 
 function isArrowsPerEnd(value: unknown): value is ArrowsPerEnd {
-  return value === 3 || value === 6;
+  return isValidIntegerInRange(value, MIN_ARROWS_PER_END, MAX_ARROWS_PER_END);
 }
 
 function coerceArrow(value: unknown, fallbackId: string) {
