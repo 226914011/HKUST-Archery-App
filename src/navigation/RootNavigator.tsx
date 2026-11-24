@@ -1,11 +1,12 @@
 import React from 'react';
+import { Target, MessageSquare, Calendar as CalendarIcon } from 'lucide-react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
-import { Target, MessageSquare, Calendar as CalendarIcon } from 'lucide-react-native';
 
-import ScorePadScreen from '../screens/ScorePad/ScorePadScreen';
+import ScorePadStack from './ScorePadStack';
 import ForumScreen from '../screens/Forum/ForumScreen';
 import CalendarScreen from '../screens/Calendar/CalendarScreen';
+import { colors } from '../theme/colors';
 
 const Tab = createBottomTabNavigator();
 
@@ -14,22 +15,30 @@ export default function RootNavigator() {
     <NavigationContainer>
       <Tab.Navigator
         screenOptions={({ route }) => ({
+          headerShown: false,
           tabBarIcon: ({ color, size }) => {
             if (route.name === 'ScorePad') {
               return <Target color={color} size={size} />;
             } else if (route.name === 'Forum') {
               return <MessageSquare color={color} size={size} />;
-            } else if (route.name === 'Calendar') {
-              return <CalendarIcon color={color} size={size} />;
             }
+            return <CalendarIcon color={color} size={size} />;
           },
-          tabBarActiveTintColor: '#004A99', // HKUST Blue
-          tabBarInactiveTintColor: 'gray',
+          tabBarActiveTintColor: colors.hkustBlue,
+          tabBarInactiveTintColor: colors.textMuted,
         })}
       >
-        <Tab.Screen name="ScorePad" component={ScorePadScreen} options={{ title: 'Score' }} />
-        <Tab.Screen name="Forum" component={ForumScreen} options={{ title: 'Forum' }} />
-        <Tab.Screen name="Calendar" component={CalendarScreen} options={{ title: 'Calendar' }} />
+        <Tab.Screen name="ScorePad" component={ScorePadStack} options={{ title: 'Score' }} />
+        <Tab.Screen
+          name="Forum"
+          component={ForumScreen}
+          options={{ title: 'Forum', headerShown: true }}
+        />
+        <Tab.Screen
+          name="Calendar"
+          component={CalendarScreen}
+          options={{ title: 'Calendar', headerShown: true }}
+        />
       </Tab.Navigator>
     </NavigationContainer>
   );

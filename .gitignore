@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# DSH sandbox permission repair reports (backup + rollback scripts)
+.dsh-acl-reports/
