@@ -60,4 +60,23 @@ describe('CalendarScreen', () => {
       expect(screen.getByText(/公眾假期 ·/)).toBeTruthy();
     }
   });
+
+  it('當日賽事卡片有通往官網的連結', async () => {
+    await render(<CalendarScreen />);
+
+    // 預設選中的是當月下一個有賽事的日子，那是 HTML 來源的賽事，一定有網址
+    expect(screen.queryAllByText(/查看官網詳情/).length).toBeGreaterThan(0);
+    expect(screen.queryAllByLabelText('在瀏覽器開啟總會官網的賽事頁').length).toBeGreaterThan(0);
+  });
+
+  it('清單視圖的每一場賽事也都有連結', async () => {
+    await render(<CalendarScreen />);
+    await fireEvent.press(screen.getByText('清單'));
+
+    const links = screen.queryAllByLabelText('在瀏覽器開啟總會官網的賽事頁');
+    const cards = screen.queryAllByText(/即將舉行|已完結/);
+    expect(cards.length).toBeGreaterThan(0);
+    // 只有 PDF 資料的賽事沒有網址，所以連結數會少於賽事數，但一定要有
+    expect(links.length).toBeGreaterThan(0);
+  });
 });

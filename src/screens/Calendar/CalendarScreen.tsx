@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import calendarJson from '../../data/hkaa-calendar.json';
 import MonthGrid from '../../features/calendar/components/MonthGrid';
+import OfficialLink from '../../features/calendar/components/OfficialLink';
 import {
   eventDates,
   eventDays,
@@ -240,6 +241,7 @@ function DayEventCard({ event, day }: { event: HkaaEvent; day: HkaaDay | null })
         </Text>
       ))}
       {event.organizer ? <Text style={styles.dayMeta}>籌備：{event.organizer}</Text> : null}
+      {event.url ? <OfficialLink url={event.url} style={styles.dayLink} /> : null}
     </View>
   );
 }
@@ -324,6 +326,13 @@ function EventRow({ event, expanded, onPress, dimmed }: RowProps) {
 
         <Text style={styles.chevron}>{expanded ? '▾' : '▸'}</Text>
       </Pressable>
+
+      {/* 連結放在可展開的標題區外面，才不會跟「展開／收起」的點擊打架 */}
+      {event.url ? (
+        <View style={styles.linkRow}>
+          <OfficialLink url={event.url} />
+        </View>
+      ) : null}
 
       {expanded ? (
         <View style={styles.detail}>
@@ -463,6 +472,8 @@ const styles = StyleSheet.create({
   dayDivision: { fontSize: 13, fontWeight: '700', color: colors.text, marginTop: 8 },
   dayFormat: { fontSize: 12, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
   dayMeta: { fontSize: 11, color: colors.textMuted, marginTop: 6 },
+  dayLink: { marginTop: 8 },
+  linkRow: { paddingHorizontal: 12, paddingBottom: 10 },
   deadline: { fontSize: 12, fontWeight: '700', color: colors.danger, marginTop: 8 },
   announcement: { fontSize: 12, color: colors.textMuted, marginTop: 3, lineHeight: 17 },
 
