@@ -4,9 +4,13 @@
 
 ## 試用方式
 
-1. 電腦上 `npm install` → `npx expo start`
+1. 電腦上 `npm install` → **`npm run start:prod`**
 2. 手機安裝 Expo Go，連同一個 Wi-Fi，掃 QR code
-3. 不同網段時改用 `npx expo start --tunnel`
+3. 不同網段時改用 `npm run start:tunnel`
+
+> 請務必用 `start:prod`（生產模式）。開發模式在某些網路環境下，Expo Go 頂部會反覆
+> 出現藍色「Refreshing...」載入條，會干擾計時與操作；那不是 App 的 bug。
+> 生產模式沒有紅屏錯誤提示，若遇到閃退請記下「當時按了什麼、第幾組」。
 
 建議找 **3 位社員各射 2 輪**（一輪練習、一輪計時），並至少 1 位戴指套或手套操作。
 

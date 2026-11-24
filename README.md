@@ -45,11 +45,22 @@
 
 ```bash
 npm install
-npx expo start
+npm run start:prod
 ```
 
 手機安裝 [Expo Go](https://expo.dev/go)，與電腦連同一個 Wi-Fi，掃終端機上的 QR code。
-不同網段時改用 `npx expo start --tunnel`。
+
+| 指令 | 用途 |
+|---|---|
+| `npm run start` | 開發模式：有 Fast Refresh、有紅屏錯誤、有 LogBox |
+| `npm run start:prod` | **社內試用與驗收請用這個**：本機跑生產版 bundle（`--no-dev --minify`），最接近社員實際體驗 |
+| `npm run start:tunnel` | 手機與電腦不同網段時的生產版（走 tunnel） |
+
+> **為什麼預設不用開發模式？**
+> 部分 Windows + 手機網路組合下，Expo Go 頂部會反覆閃出藍色「Refreshing...」載入條。
+> 那是 HMR（Fast Refresh）連線重連造成的，與本 App 的程式碼無關，
+> 生產模式完全沒有這個機制，所以不會出現。
+> 代價是生產模式沒有紅屏錯誤提示——真的要改程式時才用 `npm run start`。
 
 不需要任何環境變數或後端服務——v1 的資料只存在手機本機。
 
