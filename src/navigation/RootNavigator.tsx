@@ -37,7 +37,7 @@ export default function RootNavigator() {
         <Tab.Screen
           name="Calendar"
           component={CalendarScreen}
-          options={{ title: 'Calendar', headerShown: true }}
+          options={{ title: 'Calendar', headerShown: true, headerTitle: 'HKAA 賽事' }}
         />
       </Tab.Navigator>
     </NavigationContainer>

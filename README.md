@@ -1,9 +1,9 @@
 # HKUST Archery Club App 🏹
 
-香港科技大學射箭學會的手機 App。目前完成第一版 **ScorePad 計分器**：完全離線、戴指套也按得準、App 被關掉也不會丟失正在進行的一輪。
+香港科技大學射箭學會的手機 App。已完成 **ScorePad 計分器**（完全離線、戴指套也按得準、App 被關掉也不會丟失正在進行的一輪），以及從總會官方 PDF 產生的 **HKAA 賽事日曆**。
 
-> **狀態**：MVP v1（ScorePad）已完成，可用 Expo Go 在社內試用。
-> **未實作**：Forum、Calendar、帳號與雲端同步（見下方「還沒有做的事」）。
+> **狀態**：ScorePad 與 HKAA 賽事日曆可用，能在 Expo Go 社內試用。
+> **未實作**：Forum、社團練習行事曆、帳號與雲端同步（見下方「還沒有做的事」）。
 
 ---
 
@@ -16,16 +16,17 @@
 - **每組一行**：已射的箭一組一列往下排，新的一組自動開新行，整輪掉分在哪一組一眼看得出來
 - **自動存檔**：每次改動 300ms 內落地，進入背景時立即寫入；重開 App 會問要不要接續
 - **歷史紀錄**：完成回合後可在「紀錄」查看列表與逐組逐箭明細，可刪除
+- **HKAA 賽事日曆**：總會認可賽事的日期、場地、時間與逐日組別／賽制，離線可讀，自動分「即將舉行／已完結」
 
 ## 還沒有做的事
 
 | 項目 | 狀態 |
 |---|---|
 | Forum（討論版） | 佔位畫面 |
-| Calendar（社團行事曆） | 佔位畫面 |
+| 社團練習行事曆（每週日／週二自動產生） | 未開始 |
 | 帳號、`@connect.ust.hk` / `@ust.hk` 網域驗證 | 未開始 |
 | Supabase 雲端同步、跨裝置 | 未開始 |
-| HKAA 賽事爬蟲與 ICS 匯入 | 只有未接線的樣板腳本 |
+| 賽程自動更新（目前要有人手動跑腳本） | 未開始 |
 | 趨勢圖表、個人最佳 | 未開始 |
 
 ## 技術棧
@@ -67,10 +68,11 @@ npm run start:prod
 ## 開發指令
 
 ```bash
-npm test           # 單元與元件測試（55 個）
-npm run test:watch # 監看模式
-npm run typecheck  # tsc --noEmit
-npx expo-doctor    # 檢查依賴與設定
+npm test               # 單元與元件測試（80 個）
+npm run test:watch     # 監看模式
+npm run typecheck      # tsc --noEmit
+npx expo-doctor        # 檢查依賴與設定
+npm run sync:calendar  # 重新抓 HKAA 官方時間表（需 Python + pdfplumber）
 ```
 
 ## 專案結構
@@ -88,7 +90,9 @@ src/
       ScorePadScreen.tsx        設定 / 計分（依狀態切換）
       HistoryScreen.tsx         歷史列表
       RoundDetailScreen.tsx     單回合明細
-    Forum/ Calendar/            佔位畫面
+    Calendar/
+      CalendarScreen.tsx        HKAA 賽事日曆（讀打包的 JSON）
+    Forum/                      佔位畫面
   features/scorepad/
     types.ts                    Arrow / End / Round 資料模型與賽制預設
     scoring.ts                  全部計分規則（純函數，可完整測試）
@@ -97,11 +101,39 @@ src/
     useActiveRound.ts           狀態機 + debounce 自動存檔
     faceColors.ts               靶面色塊定義與顏色
     components/                 ScoreButton / ArrowStrip / SetupPanel / …
+  features/calendar/
+    types.ts                    HKAA 賽事資料形狀
+    selectors.ts                分組／排序／顯示格式（純函數）
+  data/hkaa-calendar.json       由工具產生的賽程快照（進版控）
   theme/colors.ts               共用顏色
   utils/format.ts               日期與平均值的顯示格式
-  services/calendarSync/        HKAA 爬蟲樣板（尚未接線）
+  services/calendarSync/        舊的爬蟲樣板（已被 tools/ 取代，保留備查）
+tools/sync_hkaa_calendar.py     從官網 PDF 產生賽程 JSON
 docs/MVP-PLAN.md                MVP 計劃與範圍
 ```
+
+## 賽事日曆與資料同步
+
+總會的時間表不是網頁表格，而是**每季一份 PDF**，所以資料不在 App 裡即時抓：
+
+```
+HKAA 官網 PDF ──(tools/sync_hkaa_calendar.py)──> src/data/hkaa-calendar.json ──> 打包進 App
+```
+
+- App 只讀打包進來的 JSON：**離線可用、不發任何網路請求**。
+- 更新賽程時由維護者跑一次腳本，再 commit 產出的 JSON。
+
+```bash
+pip install pdfplumber
+python tools/sync_hkaa_calendar.py     # 或 npm run sync:calendar
+```
+
+腳本會自動在官網找到最新一季的 PDF、解析表格、處理跨日賽事，輸出 `src/data/hkaa-calendar.json`。
+除錯時可以用 `--pdf 本機檔案.pdf` 跳過下載。
+
+> **PDF 的陷阱**：用一般文字抽取會爛掉（欄位交錯成 `1 1 1 8 9 / / 4 4 …`），
+> 必須用 `pdfplumber` 的表格模式。跨日賽事在 PDF 裡只有第一列填名稱與場地，
+> 腳本會向下補值，並保留每天的組別與賽制。
 
 ## 計分規則
 
@@ -121,11 +153,13 @@ docs/MVP-PLAN.md                MVP 計劃與範圍
 2. **儲存層是介面，不是實作。** 畫面只認 `RoundRepository`，v2 接 Supabase 時新增一個包住本機實作的版本即可，UI 一行都不用改。
 3. **`storage.ts` 不 import AsyncStorage。** 只定義 `KeyValueStore` 介面，由 `localStore.ts` 注入。所以儲存層的測試不需要 mock 原生模組。
 4. **平均每箭沒射箭時回傳 0，不是 NaN。** 畫面不必到處寫防護。
-5. **計分頁不滾動。** 12 個色塊用 `flex` 填滿剩餘高度，目標是射一輪 36 箭完全不用滑動。
+5. **寧可捲動，也不要壓扁按鈕。** 分數按鈕有 56pt 最小高度；螢幕太矮時整頁捲動，而不是把第 4–6 列壓成薄片。
+6. **賽程解析放在 repo 裡的工具，不在 App 裡。** PDF 解析需要原生函式庫，而且一年只更新幾次；放在工具裡壞了可以單獨修，不必發新版 App。
 
 ## 已知限制
 
 - **LICENSE 仍是 Expo 模板的版權聲明**（Copyright 650 Industries），尚未改成學會或作者名義。
+- 賽程是「快照」：官方改期後，要有人重跑 `npm run sync:calendar` 並重新發布才看得到。
 - 只支援 World Archery 室外靶面計分，沒有多弓種、沒有室內 18m 以外的室內賽制。
 - 沒有雲端備份：換手機或移除 App 就會失去紀錄。
 - `app.json` 的 Android package 仍是 `com.anonymous.app`，正式上架前要改。

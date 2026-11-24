@@ -36,7 +36,8 @@
     "web": "expo start --web",
     "test": "jest",
     "test:watch": "jest --watchAll",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sync:calendar": "python tools/sync_hkaa_calendar.py"
   },
   "jest": {
     "preset": "jest-expo",
