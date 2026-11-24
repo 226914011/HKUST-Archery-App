@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 
 import { colors } from '../../../theme/colors';
 import { optionForArrow } from '../faceColors';
@@ -19,7 +20,8 @@ interface Props {
  * 也是「射錯一箭」唯一不痛苦的補救方式。
  */
 export default function ArrowStrip({ round, selected, onSelect }: Props) {
-  const scrollRef = useRef<ScrollView>(null);
+  // React Native 0.88 起，ScrollView 的 ref 型別是 ScrollViewInstance（不再是元件型別）
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const endsWithArrows = round.ends.filter((end) => end.arrows.length > 0);
 
   if (endsWithArrows.length === 0) {

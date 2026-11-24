@@ -15,7 +15,11 @@
 | Phase 5 | README 與試用說明 | ✅ |
 
 驗證結果：`tsc --noEmit` 通過、`npm test` 55 個測試全過、`expo export` 打包成功、
-`expo-doctor` 21/22 通過（唯一未過項為 SDK 56 的 Hermes 記憶體回歸，需升 SDK 57）。
+`expo-doctor` **20/20 全過**。
+
+> 後續：因測試機的 Expo Go 已是 SDK 58，專案已從 SDK 56 升級至 SDK 58
+> （RN 0.88.1 / React 19.3.0 / Jest 30），升級後四項驗證全部重跑通過。
+
 
 
 ## 1. 目的

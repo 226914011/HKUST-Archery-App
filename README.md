@@ -31,14 +31,14 @@
 
 | 項目 | 版本 |
 |---|---|
-| Expo SDK | 56（`expo@~56.0.24`） |
-| React Native | 0.85.3 |
-| React | 19.2.3 |
+| Expo SDK | 58（`expo@^58.0.26`） |
+| React Native | 0.88.1 |
+| React | 19.3.0 |
 | TypeScript | 6.0.3（`strict`） |
 | 導航 | React Navigation 7（Bottom Tabs + Native Stack） |
 | 儲存 | `@react-native-async-storage/async-storage` |
 | 圖示 | `lucide-react-native` + `react-native-svg` |
-| 測試 | Jest + `jest-expo` + `@testing-library/react-native` |
+| 測試 | Jest 30 + `jest-expo` + `@testing-library/react-native` |
 
 ## 快速開始
 
@@ -112,11 +112,11 @@ docs/MVP-PLAN.md                MVP 計劃與範圍
 
 ## 已知限制
 
-- **Hermes V1 記憶體回歸**：`expo-doctor` 指出 SDK 56 內建的 Hermes（250829098.0.10）有已知記憶體回歸，需升到 Expo SDK 57 / RN 0.86.2 才修好。社內試用可接受，**公開發布前建議先升級**。
 - **LICENSE 仍是 Expo 模板的版權聲明**（Copyright 650 Industries），尚未改成學會或作者名義。
 - 只支援 World Archery 室外靶面計分，沒有多弓種、沒有室內 18m 以外的室內賽制。
 - 沒有雲端備份：換手機或移除 App 就會失去紀錄。
-- `app.json` 的 Android package 仍是 `com.anonymous.app`，正式上架前要改（改了需重新 `npx expo prebuild`）。
+- `app.json` 的 Android package 仍是 `com.anonymous.app`，正式上架前要改。
+- `android/` 與 `ios/` 不進版控（Continuous Native Generation）：需要原生建置時才用 `npx expo prebuild` 產生。
 
 ## 授權
 
