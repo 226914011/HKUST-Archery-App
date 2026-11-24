@@ -154,6 +154,12 @@ python tools/sync_hkaa_calendar.py     # 或 npm run sync:calendar
 > 腳本會向下補值，並保留每天的組別與賽制。另外跨日賽事**不是連續區間**
 > （香港盃在 6/13、6/14、6/20、6/21、6/27、6/28 舉行），所以月曆只標實際比賽的日子。
 
+> **電郵的陷阱**：官網用 Cloudflare 郵件保護，HTML 裡的地址是
+> `<a href="/cdn-cgi/l/email-protection#…">[email protected]</a>`，
+> 真正地址由前端 JS 還原。腳本會自行解碼（hex 首 byte 為金鑰，其餘 XOR），
+> 否則 App 上會出現一串像被遮蔽的 `[email protected]`。
+> 改動這部分後請跑 `python tools/sync_hkaa_calendar.py --selftest`。
+
 ## 計分規則
 
 | 距離 | 每組箭數 | 預設組數 | 總箭數 |

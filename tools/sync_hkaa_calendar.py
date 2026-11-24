@@ -34,6 +34,7 @@ PDF 的陷阱
 from __future__ import annotations
 
 import argparse
+import html as html_lib
 import json
 import re
 import sys
@@ -82,13 +83,62 @@ HEADER_MARKERS = ("日期", "賽事名稱")
 def fetch(url: str) -> str:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(request, timeout=30) as response:
-        return response.read().decode("utf-8", errors="replace")
+        return decode_cf_emails(response.read().decode("utf-8", errors="replace"))
+
+
+# ---------------------------------------------------------------------------
+# Cloudflare 郵件保護
+#
+# 官網的電郵全部被 Cloudflare 換成 `<a href="/cdn-cgi/l/email-protection#<hex>">
+# [email protected]</a>`，真正地址由前端 JS 還原。如果不解碼，App 上就會出現
+# 一串「[email protected]」——看起來像被遮蔽，其實是抓到了佔位符。
+#
+# 解碼方式：hex 的第一個 byte 是金鑰，其餘每個 byte 與金鑰 XOR 就是原文。
+# ---------------------------------------------------------------------------
+
+CFEMAIL_ANCHOR_RE = re.compile(
+    r'<a[^>]+href="[^"]*?/cdn-cgi/l/email-protection#([0-9a-fA-F]+)"[^>]*>.*?</a>',
+    re.S,
+)
+CFEMAIL_ATTR_RE = re.compile(r'data-cfemail="([0-9a-fA-F]+)"')
+
+
+def decode_cfemail(encoded: str) -> str:
+    data = bytes.fromhex(encoded)
+    if not data:
+        return ""
+    key = data[0]
+    return bytes(byte ^ key for byte in data[1:]).decode("utf-8", errors="replace")
+
+
+def decode_cf_emails(html: str) -> str:
+    if "email-protection" not in html and "data-cfemail" not in html:
+        return html
+
+    html = CFEMAIL_ANCHOR_RE.sub(lambda match: decode_cfemail(match.group(1)), html)
+    html = CFEMAIL_ATTR_RE.sub(lambda match: decode_cfemail(match.group(1)), html)
+    return html
+
+
+def encode_cfemail(address: str, key: int = 0x42) -> str:
+    """只給自我測試用：產生 Cloudflare 格式的 hex。"""
+    payload = bytes([key] + [byte ^ key for byte in address.encode("utf-8")])
+    return payload.hex()
+
+
+BLOCK_TAG_RE = re.compile(
+    r"</?(?:p|div|tr|td|th|li|ul|ol|h[1-6]|table|tbody|thead|br|hr|section|article)\b[^>]*>",
+    re.I,
+)
 
 
 def strip_html(raw: str) -> str:
-    text = TAG_RE.sub(" ", raw)
-    text = text.replace("&nbsp;", " ").replace("&amp;", "&")
-    text = text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
+    # 區塊標籤換成空白，行內標籤（span/strong/a…）直接移除：
+    # 否則「<strong>已上載</strong>名單」會變成「已上載 名單」，中文被切開。
+    text = BLOCK_TAG_RE.sub(" ", raw)
+    text = TAG_RE.sub("", text)
+    # 一定要用 unescape：官網混用 &nbsp; 與 &#160;，只做字串取代會留下 &#160;
+    text = html_lib.unescape(text)
     return WS_RE.sub(" ", text).strip()
 
 
@@ -569,7 +619,44 @@ def merge(web_events: list[dict], pdf_events: list[dict]) -> list[dict]:
     return merged
 
 
+def self_test() -> int:
+    """不需要網路的自我檢查：郵件解碼、實體還原、標題配對。"""
+    failures: list[str] = []
+
+    def check(name: str, actual: object, expected: object) -> None:
+        if actual != expected:
+            failures.append(f"{name}：得到 {actual!r}，預期 {expected!r}")
+
+    address = "hkaa@archery.org.hk"
+    encoded = encode_cfemail(address)
+    check("cfemail 解碼", decode_cfemail(encoded), address)
+
+    anchor = f'<a href="/cdn-cgi/l/email-protection#{encoded}" title="x">[email&nbsp;protected]</a>'
+    check("cfemail 還原錨點", decode_cf_emails(anchor), address)
+
+    check("數字實體", strip_html("a&#160;b"), "a b")
+    check("命名實體", strip_html("a&nbsp;b"), "a b")
+    check("尖括號實體", strip_html("a &lt;b&gt;"), "a <b>")
+    check("行內標籤不切開中文", strip_html("<strong>已上載</strong>參加者名單"), "已上載參加者名單")
+    check("區塊標籤要分開", strip_html("<p>甲</p><p>乙</p>"), "甲 乙")
+
+    check("賽季前綴", match_key("2026-2027年度香港盃射箭比賽"), match_key("香港盃射箭比賽"))
+    check("括號註記", match_key("香港盾射箭比賽 (海外賽事資格計分賽)"), match_key("香港盾射箭比賽"))
+    check("年度後綴", match_key("香港大專聯校射箭錦標賽 2026"), match_key("香港大專聯校射箭錦標賽2026"))
+
+    if failures:
+        for failure in failures:
+            print(f"FAIL {failure}")
+        return 1
+
+    print("self-test 全部通過")
+    return 0
+
+
 def main() -> int:
+    if "--selftest" in sys.argv:
+        return self_test()
+
     parser = argparse.ArgumentParser(description="同步 HKAA 賽事與香港公眾假期")
     parser.add_argument("--pdf", help="用本機 PDF（除錯或離線時用）")
     parser.add_argument("--pages", type=int, default=3, help="抓幾頁本地賽事資訊（預設 3）")
