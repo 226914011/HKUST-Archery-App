@@ -84,8 +84,8 @@ export default function ArrowStrip({ round, selected, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    maxHeight: 150,
-    minHeight: 64,
+    // 固定高度：組數變多時只在區塊內捲動，不會把下面的計分盤往下推
+    height: 88,
     justifyContent: 'center',
     backgroundColor: colors.surface,
     borderRadius: 14,

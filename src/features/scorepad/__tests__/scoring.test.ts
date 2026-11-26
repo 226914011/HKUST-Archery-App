@@ -230,6 +230,17 @@ describe('replaceArrow', () => {
     expect(() => replaceArrow(round, 'nope', 'nope', 5)).not.toThrow();
     expect(roundTotal(replaceArrow(round, 'nope', 'nope', 5))).toBe(10);
   });
+
+  it('已完成的回合仍然可以改分（射完才發現打錯）', () => {
+    const finished = finishRound(shoot(indoorRound(), [10, 9, 8]), T0);
+    const [end] = finished.ends;
+    const fixed = replaceArrow(finished, end.id, end.arrows[2].id, 10, true);
+
+    expect(roundTotal(fixed)).toBe(29);
+    expect(fixed.finishedAt).toBe(finished.finishedAt);
+    // 但「新增箭」仍然不開放
+    expect(roundArrowCount(addArrow(fixed, createArrow(10)))).toBe(3);
+  });
 });
 
 describe('finishRound', () => {

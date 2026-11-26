@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { roundRepository } from '../../features/scorepad/localStore';
-import { optionForArrow } from '../../features/scorepad/faceColors';
+import { optionForArrow, SCORE_OPTIONS, ScoreOption } from '../../features/scorepad/faceColors';
 import {
   averagePerArrow,
   endTotal,
   expectedArrowCount,
+  replaceArrow,
   roundArrowCount,
   roundTotal,
   roundXCount,
@@ -24,6 +25,7 @@ export default function RoundDetailScreen({ route, navigation }: Props) {
   const { roundId } = route.params;
   // undefined = 載入中，null = 找不到
   const [round, setRound] = useState<Round | null | undefined>(undefined);
+  const [editing, setEditing] = useState<{ endId: string; arrowId: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +41,19 @@ export default function RoundDetailScreen({ route, navigation }: Props) {
       cancelled = true;
     };
   }, [roundId]);
+
+  function pickScore(option: ScoreOption) {
+    if (!round || !editing) return;
+
+    const next = replaceArrow(round, editing.endId, editing.arrowId, option.score, option.isX);
+    setRound(next);
+    setEditing(null);
+
+    // 歷史紀錄是可寫的：分數打錯常常是射完才發現
+    roundRepository.save(next).catch(() => {
+      Alert.alert('儲存失敗', '這次修改沒有存下來，請再試一次。');
+    });
+  }
 
   function confirmDelete() {
     Alert.alert('刪除這回合？', '紀錄會永久刪除，無法復原。', [
@@ -96,29 +111,45 @@ export default function RoundDetailScreen({ route, navigation }: Props) {
         ) : null}
       </View>
 
+      <Text style={styles.hint}>點任何一支箭即可修改那一箭的分數</Text>
+
       {round.ends
         .filter((end) => end.arrows.length > 0)
         .map((end) => (
-          <View key={end.id} style={styles.endRow}>
-            <Text style={styles.endIndex}>第 {end.index} 組</Text>
-            <View style={styles.endArrows}>
-              {end.arrows.map((arrow) => {
-                const option = optionForArrow(arrow.score, arrow.isX);
-                return (
-                  <View
-                    key={arrow.id}
-                    style={[
-                      styles.chip,
-                      { backgroundColor: option.backgroundColor },
-                      option.borderColor ? { borderColor: option.borderColor } : null,
-                    ]}
-                  >
-                    <Text style={[styles.chipText, { color: option.textColor }]}>{option.label}</Text>
-                  </View>
-                );
-              })}
+          <View key={end.id}>
+            <View style={styles.endRow}>
+              <Text style={styles.endIndex}>第 {end.index} 組</Text>
+              <View style={styles.endArrows}>
+                {end.arrows.map((arrow) => {
+                  const option = optionForArrow(arrow.score, arrow.isX);
+                  const isEditing = editing?.arrowId === arrow.id;
+                  return (
+                    <Pressable
+                      key={arrow.id}
+                      onPress={() =>
+                        setEditing(isEditing ? null : { endId: end.id, arrowId: arrow.id })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={`第 ${end.index} 組，${option.accessibilityLabel}，點一下修改`}
+                      accessibilityState={{ selected: isEditing }}
+                      style={[
+                        styles.chip,
+                        { backgroundColor: option.backgroundColor },
+                        option.borderColor ? { borderColor: option.borderColor } : null,
+                        isEditing && styles.chipEditing,
+                      ]}
+                    >
+                      <Text style={[styles.chipText, { color: option.textColor }]}>{option.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={styles.endTotal}>{endTotal(end.arrows)}</Text>
             </View>
-            <Text style={styles.endTotal}>{endTotal(end.arrows)}</Text>
+
+            {editing?.endId === end.id ? (
+              <EditPad onPick={pickScore} onCancel={() => setEditing(null)} />
+            ) : null}
           </View>
         ))}
 
@@ -132,6 +163,41 @@ function SummaryCell({ label, value }: { label: string; value: string }) {
     <View style={styles.summaryCell}>
       <Text style={styles.summaryCellValue}>{value}</Text>
       <Text style={styles.summaryCellLabel}>{label}</Text>
+    </View>
+  );
+}
+
+/** 改分用的小鍵盤：12 個分數排成兩列，只在選了某一箭時出現 */
+function EditPad({
+  onPick,
+  onCancel,
+}: {
+  onPick: (option: ScoreOption) => void;
+  onCancel: () => void;
+}) {
+  return (
+    <View style={styles.pad}>
+      <View style={styles.padGrid}>
+        {SCORE_OPTIONS.map((option) => (
+          <Pressable
+            key={option.id}
+            onPress={() => onPick(option)}
+            accessibilityRole="button"
+            accessibilityLabel={`改為 ${option.accessibilityLabel}`}
+            style={({ pressed }) => [
+              styles.padButton,
+              { backgroundColor: option.backgroundColor },
+              option.borderColor ? { borderColor: option.borderColor } : null,
+              pressed && styles.padPressed,
+            ]}
+          >
+            <Text style={[styles.padText, { color: option.textColor }]}>{option.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable onPress={onCancel} accessibilityRole="button" style={styles.padCancel}>
+        <Text style={styles.padCancelText}>取消</Text>
+      </Pressable>
     </View>
   );
 }
@@ -186,6 +252,34 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   chipText: { fontSize: 14, fontWeight: '800' },
+  chipEditing: { borderWidth: 3, borderColor: colors.hkustBlue, transform: [{ scale: 1.1 }] },
+
+  hint: { fontSize: 12, color: colors.textMuted, marginTop: 14, marginBottom: 4 },
+
+  pad: {
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 8,
+    marginBottom: 10,
+  },
+  padGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  padButton: {
+    width: 52,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 6,
+    marginBottom: 6,
+  },
+  padPressed: { opacity: 0.75 },
+  padText: { fontSize: 16, fontWeight: '800' },
+  padCancel: { paddingVertical: 6, alignItems: 'center' },
+  padCancelText: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
 
   delete: { marginTop: 26 },
 });

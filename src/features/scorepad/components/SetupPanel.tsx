@@ -32,7 +32,11 @@ export default function SetupPanel({ setup, onChange, onStart }: Props) {
   const totalArrows = setup.arrowsPerEnd * setup.endsPlanned;
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      // 預設 never 會讓第一下只收鍵盤、按不到按鈕（自訂距離打完字後最明顯）
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={styles.heading}>新回合</Text>
       <Text style={styles.subheading}>
         快捷鍵會套用標準賽制；下面也可以直接輸入任何自訂數值。

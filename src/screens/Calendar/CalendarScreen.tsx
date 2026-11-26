@@ -102,7 +102,8 @@ export default function CalendarScreen() {
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <Text style={styles.headerMeta}>
         {calendar.source.season ? `${calendar.source.season} 年度 · ` : ''}
-        共 {calendar.events.length} 場 · 同步於 {formatDateTime(calendar.source.syncedAt)}
+        共 {calendar.events.length} 場 · {HOLIDAYS.length} 天假期 · 同步於{' '}
+        {formatDateTime(calendar.source.syncedAt)}
       </Text>
 
       <View style={styles.segmented}>

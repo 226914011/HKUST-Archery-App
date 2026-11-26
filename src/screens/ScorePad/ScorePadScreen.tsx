@@ -34,8 +34,8 @@ import { formatAverage } from '../../utils/format';
 /** 兩次計分之間的最小間隔，避免一次觸碰被記成兩箭 */
 const DOUBLE_TAP_GUARD_MS = 180;
 
-/** 分數按鈕的最小高度。低於這個值手指就按不準，寧可讓整頁捲動。 */
-const MIN_ROW_HEIGHT = 56;
+/** 分數按鈕的最小高度。四列在這個高度下仍可完整顯示。 */
+const MIN_ROW_HEIGHT = 48;
 
 export default function ScorePadScreen() {
   const {
@@ -135,16 +135,8 @@ export default function ScorePadScreen() {
     <View style={styles.root}>
       {error ? <ErrorBanner message={error} /> : null}
 
-      {/*
-        上半部可捲動：分數按鈕有 56pt 的最小高度，螢幕較矮時寧可整頁捲動，
-        也不要把按鈕壓扁 —— 按錯一箭的代價比滑一下高得多。
-      */}
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-      >
+      {/* 整個計分盤固定在一個畫面內；組數再多也只讓「已射的箭」那一區自己捲動 */}
+      <View style={styles.body}>
         <View style={styles.topBar}>
           <View style={styles.topBarText}>
             <Text style={styles.topTitle}>{round.distance}m</Text>
@@ -170,19 +162,23 @@ export default function ScorePadScreen() {
         <ArrowStrip round={round} selected={selected} onSelect={handleSelect} />
 
         <Text style={styles.hint} numberOfLines={1}>
-          {selected ? '已選取一箭 —— 按分數即可修改，再點一次取消' : '按色塊記錄每支箭，點已射的箭可修改'}
+          {selected
+            ? '已選取一箭 —— 按分數即可修改，再點一次取消'
+            : complete
+              ? '已射滿 —— 點一支箭再按分數即可修改'
+              : '按色塊記錄每支箭，點已射的箭可修改'}
         </Text>
 
         <View style={styles.grid}>
           {SCORE_GRID_ROWS.map((row) => (
             <View key={row[0].id} style={styles.gridRow}>
               {row.map((option) => (
-                <ScoreButton key={option.id} option={option} onPress={handleScore} disabled={complete} />
+                <ScoreButton key={option.id} option={option} onPress={handleScore} />
               ))}
             </View>
           ))}
         </View>
-      </ScrollView>
+      </View>
 
       <View style={styles.footer}>
         <ActionButton
@@ -220,8 +216,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 14, paddingTop: 10 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
-  scroll: { flex: 1 },
-  scrollContent: { flexGrow: 1 },
+  body: { flex: 1 },
 
   errorBanner: {
     backgroundColor: colors.dangerSoft,
@@ -255,7 +250,7 @@ const styles = StyleSheet.create({
     // 撐滿可用空間，但絕不低於 MIN_ROW_HEIGHT
     flexGrow: 1,
     minHeight: MIN_ROW_HEIGHT,
-    marginBottom: 8,
+    marginBottom: 6,
   },
 
   footer: { flexDirection: 'row', marginTop: 4 },

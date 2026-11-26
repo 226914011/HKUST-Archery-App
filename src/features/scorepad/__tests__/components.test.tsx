@@ -121,10 +121,10 @@ describe('ArrowStrip', () => {
 });
 
 describe('faceColors', () => {
-  it('每列兩個按鍵，共 12 個分數選項', () => {
+  it('每列三個按鍵，共 12 個分數選項、四列', () => {
     expect(SCORE_OPTIONS).toHaveLength(12);
-    expect(SCORE_GRID_ROWS).toHaveLength(6);
-    expect(SCORE_GRID_ROWS.every((row) => row.length === 2)).toBe(true);
+    expect(SCORE_GRID_ROWS).toHaveLength(4);
+    expect(SCORE_GRID_ROWS.every((row) => row.length === 3)).toBe(true);
   });
 
   it('X 與 10 分都是 10 環，但只有 X 帶 X 標記', () => {

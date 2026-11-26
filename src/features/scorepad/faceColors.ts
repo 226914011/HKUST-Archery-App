@@ -143,14 +143,17 @@ export const SCORE_OPTIONS: readonly ScoreOption[] = [
   },
 ];
 
-/** 每列兩個按鍵 */
+/**
+ * 每列三個按鍵，共四列。
+ *
+ * 原本是每列兩個（六列），但在手機上六列會把最後一列（1 與 M）擠出螢幕。
+ * 改成三列 × 四個之後，整個計分盤可以在同一個畫面內放下，不必滑動。
+ */
 export const SCORE_GRID_ROWS: readonly (readonly ScoreOption[])[] = [
-  SCORE_OPTIONS.slice(0, 2),
-  SCORE_OPTIONS.slice(2, 4),
-  SCORE_OPTIONS.slice(4, 6),
-  SCORE_OPTIONS.slice(6, 8),
-  SCORE_OPTIONS.slice(8, 10),
-  SCORE_OPTIONS.slice(10, 12),
+  SCORE_OPTIONS.slice(0, 3),
+  SCORE_OPTIONS.slice(3, 6),
+  SCORE_OPTIONS.slice(6, 9),
+  SCORE_OPTIONS.slice(9, 12),
 ];
 
 const MISS_OPTION = SCORE_OPTIONS[SCORE_OPTIONS.length - 1];

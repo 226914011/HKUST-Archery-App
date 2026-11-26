@@ -152,7 +152,8 @@ export function replaceArrow(
   score: number,
   isX = false,
 ): Round {
-  if (isRoundFinished(round)) return round;
+  // 已完成的回合也可以改分：計分錯誤常常是射完之後才發現的。
+  // 但「新增箭」與「復原」仍然只開放給進行中的回合。
 
   const ends = round.ends.map((end) => {
     if (end.id !== endId) return end;
