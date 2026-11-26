@@ -30,6 +30,7 @@
   "scripts": {
     "start": "expo start",
     "start:prod": "expo start --no-dev --minify",
+    "start:prod:clean": "expo start --no-dev --minify --clear",
     "start:tunnel": "expo start --no-dev --minify --tunnel",
     "android": "expo run:android",
     "ios": "expo run:ios",

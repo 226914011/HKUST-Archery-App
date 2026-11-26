@@ -53,19 +53,29 @@ npm run start:prod
 
 | 指令 | 用途 |
 |---|---|
-| `npm run start` | 開發模式：有 Fast Refresh、有紅屏錯誤、有 LogBox |
-| `npm run start:prod` | **社內試用與驗收請用這個**：本機跑生產版 bundle（`--no-dev --minify`），最接近社員實際體驗 |
+| `npm run start` | 開發模式：改檔案會自動更新（Fast Refresh）。**平常改程式用這個** |
+| `npm run start:prod` | 驗收用：生產版 bundle，最接近社員實況。**改完程式要冷啟動**（見下） |
+| `npm run start:prod:clean` | 上一條還卡住時用：順便清掉 Metro 快取 |
 | `npm run start:tunnel` | 手機與電腦不同網段時的生產版（走 tunnel） |
 
 > **為什麼預設不用開發模式？**
 > 部分 Windows + 手機網路組合下，Expo Go 頂部會反覆閃出藍色「Refreshing...」載入條。
 > 那是 HMR（Fast Refresh）連線重連造成的，與本 App 的程式碼無關，
-> 生產模式完全沒有這個機制，所以不會出現。
-> 代價是生產模式沒有紅屏錯誤提示——真的要改程式時才用 `npm run start`。
+> 生產模式完全沒有這個機制，所以不會出現。代價是沒有紅屏錯誤提示。
 
-> **⚠️ 生產模式不會自動更新。**
-> 改了程式碼之後，App 上的畫面不會自己變。要重新載入：在 Metro 終端機按 `r`，
-> 或在 Expo Go 搖一搖手機 → Reload。看不到新功能時，先確認是不是忘了這一步。
+> **⚠️ 生產模式不會自動更新 —— 這是最容易浪費時間的坑。**
+> `--no-dev` 關掉了 Fast Refresh，App 會一直跑它第一次下載的那份 bundle。
+> 實測：Metro 端確實會重建（bundle 位元組數會變、回應標頭是 `no-store`），
+> 但手機不會自己去拿新的一份；在終端機按 `r` 有時也送不到（連線不穩時）。
+>
+> **改完程式後的標準流程**：
+> 1. Metro 按 `Ctrl+C`
+> 2. `npm run start:prod`
+> 3. 手機把 Expo Go 從最近使用清單**滑掉**，重新掃 QR code
+>
+> **怎麼確認自己在跑新版**（沒有 build 編號，用特徵認）：
+> 計分盤是 **3 欄 × 4 列**（不是 2 欄 × 6 列）、Calendar 標題有「**34 天假期**」。
+> 兩者都還是舊的，就代表 bundle 沒換。
 
 不需要任何環境變數或後端服務——v1 的資料只存在手機本機。
 
