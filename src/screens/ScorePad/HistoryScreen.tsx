@@ -37,6 +37,32 @@ export default function HistoryScreen({ navigation }: Props) {
     }, []),
   );
 
+  // 試用驗收時很常需要把資料清乾淨重跑；也是使用者真的會想做的事。
+  //
+  // 這個 hook 必須在所有提前 return 之前：第一次 render 是「載入中」，
+  // 載入完成後才走到列表；若 hook 寫在 return 之後，那次 render 就會多一個
+  // hook，React 直接拋 "Rendered more hooks than during the previous render"。
+  const clearAll = useCallback(() => {
+    if (!summaries || summaries.length === 0) return;
+
+    Alert.alert('清空所有紀錄？', `將刪除 ${summaries.length} 筆回合紀錄，無法復原。`, [
+      { text: '取消', style: 'cancel' },
+      {
+        text: '清空',
+        style: 'destructive',
+        onPress: () => {
+          const ids = summaries.map((summary) => summary.id);
+          Promise.all(ids.map((id) => roundRepository.remove(id)))
+            .then(() => {
+              setError(null);
+              setSummaries([]);
+            })
+            .catch(() => setError('清空失敗，請再試一次'));
+        },
+      },
+    ]);
+  }, [summaries]);
+
   if (summaries === null && !error) {
     return (
       <View style={styles.center}>
@@ -68,28 +94,6 @@ export default function HistoryScreen({ navigation }: Props) {
       </View>
     );
   }
-
-  // 試用驗收時很常需要把資料清乾淨重跑；也是使用者真的會想做的事
-  const clearAll = useCallback(() => {
-    if (!summaries || summaries.length === 0) return;
-
-    Alert.alert('清空所有紀錄？', `將刪除 ${summaries.length} 筆回合紀錄，無法復原。`, [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '清空',
-        style: 'destructive',
-        onPress: () => {
-          const ids = summaries.map((summary) => summary.id);
-          Promise.all(ids.map((id) => roundRepository.remove(id)))
-            .then(() => {
-              setError(null);
-              setSummaries([]);
-            })
-            .catch(() => setError('清空失敗，請再試一次'));
-        },
-      },
-    ]);
-  }, [summaries]);
 
   return (
     <FlatList
