@@ -1,14 +1,22 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import CalendarScreen from '../../../screens/Calendar/CalendarScreen';
 import calendarJson from '../../../data/hkaa-calendar.json';
+import { CALENDAR_CACHE_KEY } from '../source';
 import { monthLabel, monthOf, todayIso } from '../selectors';
 
 // 注意：CalendarScreen 讀的是真實的 src/data/hkaa-calendar.json，
 // 所以這些測試同時也在驗證「打包的資料真的能被畫面消費」。
 
+const WAIT = { timeout: 5000 };
+
 describe('CalendarScreen', () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+  });
+
   it('預設是月曆視圖，並停在當月', async () => {
     await render(<CalendarScreen />);
 
@@ -69,6 +77,31 @@ describe('CalendarScreen', () => {
     // 預設選中的是當月下一個有賽事的日子，那是 HTML 來源的賽事，一定有網址
     expect(screen.queryAllByText(/查看官網詳情/).length).toBeGreaterThan(0);
     expect(screen.queryAllByLabelText('在瀏覽器開啟總會官網的賽事頁').length).toBeGreaterThan(0);
+  });
+
+  it('手機快取比內建資料新時，用的是手機上的那一份', async () => {
+    // 模擬「之前抓過一次、之後完全離線」：關掉 App 再開，資料仍來自手機。
+    const cached = {
+      ...calendarJson,
+      eventCount: 1,
+      events: [
+        {
+          ...calendarJson.events[0],
+          titleZh: '只在快取裡出現的賽事',
+          startDate: '2026-11-29',
+          endDate: '2026-11-29',
+          multiDay: false,
+          days: [{ date: '2026-11-29', division: null, format: null }],
+        },
+      ],
+      source: { ...calendarJson.source, syncedAt: '2099-01-01T00:00:00.000Z' },
+    };
+
+    await AsyncStorage.setItem(CALENDAR_CACHE_KEY, JSON.stringify(cached));
+    await render(<CalendarScreen />);
+
+    await waitFor(() => expect(screen.getByText(/共\s*1\s*場/)).toBeTruthy(), WAIT);
+    expect(screen.getByText('來源：上次同步的快取')).toBeTruthy();
   });
 
   it('清單視圖的每一場賽事也都有連結', async () => {
