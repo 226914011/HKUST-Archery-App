@@ -25,39 +25,46 @@ import {
   todayIso,
 } from '../../features/calendar/selectors';
 import { HkaaCalendar, HkaaDay, HkaaEvent } from '../../features/calendar/types';
+import { CalendarOrigin, useCalendarData } from '../../features/calendar/useCalendarData';
 import { colors } from '../../theme/colors';
 import { formatDateTime } from '../../utils/format';
 
-// 賽程是打包進來的 JSON，所以沒有載入中、沒有錯誤、也沒有網路請求。
-const calendar = calendarJson as unknown as HkaaCalendar;
+const BUNDLED_CALENDAR = calendarJson as unknown as HkaaCalendar;
 
-/** 公眾假期（GovHK）。資料是靜態的，算一次就夠。 */
-const HOLIDAYS = calendar.holidays ?? [];
-const HOLIDAY_DATES: ReadonlySet<string> = new Set(HOLIDAYS.map((holiday) => holiday.date));
-
-/** 所有「真的有賽事」的日期（跨日賽事只標實際比賽的那幾天）。資料是靜態的，算一次就夠。 */
-const MARKED_DATES: ReadonlySet<string> = (() => {
+/** 所有「真的有賽事」的日期（跨日賽事只標實際比賽的那幾天） */
+function buildMarkedDates(calendar: HkaaCalendar): ReadonlySet<string> {
   const dates = new Set<string>();
   for (const event of calendar.events) {
     for (const date of eventDates(event)) dates.add(date);
   }
   return dates;
-})();
+}
 
 /**
  * 進來某個月時要先選哪一天。
  * 優先序：今天（若當天有賽事）→ 本月下一個有賽事的日子 → 本月第一個有賽事的日子。
  * 這樣第一次打開就有東西看，而不是一句「這天沒有賽事」。
  */
-function initialDateForMonth(year: number, month: number, today: string): string | null {
+function initialDateForMonth(
+  year: number,
+  month: number,
+  today: string,
+  marked: ReadonlySet<string>,
+): string | null {
   const key = monthKey(year, month);
-  const dates = Array.from(MARKED_DATES)
+  const dates = Array.from(marked)
     .filter((date) => date.startsWith(key))
     .sort();
 
   if (dates.includes(today)) return today;
   return dates.find((date) => date >= today) ?? dates[0] ?? null;
 }
+
+const ORIGIN_LABEL: Record<CalendarOrigin, string> = {
+  bundled: '內建資料',
+  cached: '上次同步的快取',
+  remote: '已連線更新',
+};
 
 type Mode = 'month' | 'list';
 
@@ -66,44 +73,71 @@ function eventKey(event: HkaaEvent): string {
 }
 
 export default function CalendarScreen() {
+  const { calendar, origin, refreshing, error, refresh } = useCalendarData();
+
   const today = useMemo(() => todayIso(), []);
   const [mode, setMode] = useState<Mode>('month');
   const [cursor, setCursor] = useState(() => monthOf(today));
   const [selectedDate, setSelectedDate] = useState<string | null>(() => {
     const start = monthOf(today);
-    return initialDateForMonth(start.year, start.month, today);
+    return initialDateForMonth(start.year, start.month, today, buildMarkedDates(BUNDLED_CALENDAR));
   });
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+
+  const holidays = calendar.holidays ?? [];
+  const markedDates = useMemo(() => buildMarkedDates(calendar), [calendar]);
+  const holidayDates = useMemo(
+    () => new Set(holidays.map((holiday) => holiday.date)),
+    [holidays],
+  );
 
   const currentMonthKey = monthKey(cursor.year, cursor.month);
 
   const monthDates = useMemo(
-    () => Array.from(MARKED_DATES).filter((date) => date.startsWith(currentMonthKey)),
-    [currentMonthKey],
+    () => Array.from(markedDates).filter((date) => date.startsWith(currentMonthKey)),
+    [markedDates, currentMonthKey],
   );
 
   const dayEvents = useMemo(
     () => (selectedDate ? eventsOnDate(calendar.events, selectedDate) : []),
-    [selectedDate],
+    [calendar, selectedDate],
   );
 
   const { upcoming, past } = useMemo(
     () => splitEvents(calendar.events, today),
-    [today],
+    [calendar, today],
   );
 
   function changeMonth(delta: number) {
     const next = shiftMonth(cursor.year, cursor.month, delta);
     setCursor(next);
-    setSelectedDate(initialDateForMonth(next.year, next.month, today));
+    setSelectedDate(initialDateForMonth(next.year, next.month, today, markedDates));
   }
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={styles.headerMeta}>
-        {calendar.source.season ? `${calendar.source.season} 年度 · ` : ''}
-        共 {calendar.events.length} 場 · {HOLIDAYS.length} 天假期 · 同步於{' '}
-        {formatDateTime(calendar.source.syncedAt)}
+      <View style={styles.headerRow}>
+        <Text style={styles.headerMeta}>
+          {calendar.source.season ? `${calendar.source.season} 年度 · ` : ''}
+          共 {calendar.events.length} 場 · {holidays.length} 天假期 · 同步於{' '}
+          {formatDateTime(calendar.source.syncedAt)}
+        </Text>
+
+        <Pressable
+          onPress={refresh}
+          disabled={refreshing}
+          accessibilityRole="button"
+          accessibilityLabel="重新整理賽程"
+          hitSlop={10}
+          style={styles.refreshButton}
+        >
+          <Text style={styles.refreshText}>{refreshing ? '更新中…' : '重新整理'}</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.originLine}>
+        來源：{ORIGIN_LABEL[origin]}
+        {error ? ` · ${error}` : ''}
       </Text>
 
       <View style={styles.segmented}>
@@ -147,8 +181,8 @@ export default function CalendarScreen() {
             month={cursor.month}
             today={today}
             selectedDate={selectedDate}
-            markedDates={MARKED_DATES}
-            holidayDates={HOLIDAY_DATES}
+            markedDates={markedDates}
+            holidayDates={holidayDates}
             onSelectDate={setSelectedDate}
           />
 
@@ -157,10 +191,10 @@ export default function CalendarScreen() {
               {selectedDate ? formatLongDate(selectedDate) : '點日期查看當日賽事'}
             </Text>
 
-            {selectedDate && holidayFor(HOLIDAYS, selectedDate) ? (
+            {selectedDate && holidayFor(holidays, selectedDate) ? (
               <View style={styles.holidayChip}>
                 <Text style={styles.holidayChipText}>
-                  公眾假期 · {holidayFor(HOLIDAYS, selectedDate)}
+                  公眾假期 · {holidayFor(holidays, selectedDate)}
                 </Text>
               </View>
             ) : null}
@@ -382,7 +416,11 @@ function EventRow({ event, expanded, onPress, dimmed }: RowProps) {
 const styles = StyleSheet.create({
   content: { padding: 14, paddingBottom: 32 },
 
-  headerMeta: { fontSize: 12, color: colors.textMuted },
+  headerRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  headerMeta: { fontSize: 12, color: colors.textMuted, flex: 1, paddingRight: 8 },
+  refreshButton: { paddingVertical: 2, paddingHorizontal: 4 },
+  refreshText: { fontSize: 12, fontWeight: '700', color: colors.hkustBlue },
+  originLine: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
 
   segmented: {
     flexDirection: 'row',

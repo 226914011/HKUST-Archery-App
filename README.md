@@ -188,6 +188,39 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\register_calendar_job.
   `python -m pip install --target .vendor/pylib pdfplumber`
 - 檢查狀態：`schtasks /query /tn "HKUST Archery - Calendar Sync" /v /fo LIST`
 
+### 資料從哪裡來（三層，之後換 hosting 不用改程式）
+
+| 層級 | 來源 | 用途 |
+|---|---|---|
+| 1 | 打包進 App 的 JSON | 永遠的保底，離線、沒有網路也能看 |
+| 2 | 上次成功抓取的快取（AsyncStorage） | 有連線抓過、之後離線時用 |
+| 3 | HTTP 抓取 `http://<電腦區網IP>:8099/hkaa-calendar.json` | **本機先更新，不用重建 bundle** |
+
+App 會用 Metro 的 host 自動推導第 3 層的網址（`exp://192.168.x.x:8081` → `http://192.168.x.x:8099/…`），
+所以只要手機和電腦在同一個 Wi-Fi 就能運作，不用任何設定。
+三份資料一律取 `source.syncedAt` 最新的那一份。
+
+**本機更新迴圈**（不用 rebuild、不用重啟 Metro）：
+
+```bash
+# 終端機 A：把 src/data 服務出去
+npm run calendar:serve
+
+# 終端機 B（或等每天 03:00 的排程）：抓最新賽程
+npm run calendar:sync-job
+
+# App：Calendar 頁右上角按「重新整理」
+```
+
+頁面會顯示目前用的是哪一層：`來源：已連線更新 / 上次同步的快取 / 內建資料`；
+抓失敗時顯示原因，但**不會清空畫面**，會停留在現有資料。
+
+> 第一次啟動 `calendar:serve` 時 Windows 防火牆可能會問是否允許，選「私人網路」允許即可，
+> 否則手機連不到。服務綁在 `0.0.0.0:8099`。
+
+> 之後要放到網路上（Supabase／靜態 hosting），只需設定 `EXPO_PUBLIC_CALENDAR_URL`，
+> 或改 `src/features/calendar/source.ts` 的解析順序；**App 的畫面與資料流程都不用動**。
+
 > **PDF 的陷阱**：用一般文字抽取會爛掉（欄位交錯成 `1 1 1 8 9 / / 4 4 …`），
 > 必須用 `pdfplumber` 的表格模式。跨日賽事在 PDF 裡只有第一列填名稱與場地，
 > 腳本會向下補值，並保留每天的組別與賽制。另外跨日賽事**不是連續區間**
