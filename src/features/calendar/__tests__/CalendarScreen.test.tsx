@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import CalendarScreen from '../../../screens/Calendar/CalendarScreen';
+import calendarJson from '../../../data/hkaa-calendar.json';
 import { monthLabel, monthOf, todayIso } from '../selectors';
 
 // 注意：CalendarScreen 讀的是真實的 src/data/hkaa-calendar.json，
@@ -18,7 +19,8 @@ describe('CalendarScreen', () => {
 
   it('顯示賽季資訊與賽事總數', async () => {
     await render(<CalendarScreen />);
-    expect(screen.getByText(/共\s*22\s*場/)).toBeTruthy();
+    // 場次會隨每日同步變動，所以對照打包進來的資料而不是寫死 22
+    expect(screen.getByText(new RegExp(`共\\s*${calendarJson.eventCount}\\s*場`))).toBeTruthy();
   });
 
   it('切到清單可以看到即將舉行與已完結', async () => {

@@ -42,3 +42,7 @@ yarn-error.*
 
 # DSH sandbox permission repair reports (backup + rollback scripts)
 .dsh-acl-reports/
+
+# 每日同步 job 的 Python 套件與日誌（本機產物）
+.vendor/
+logs/

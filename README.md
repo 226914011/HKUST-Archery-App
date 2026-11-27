@@ -159,6 +159,35 @@ python tools/sync_hkaa_calendar.py     # 或 npm run sync:calendar
 | `--pdf 檔案.pdf` | 用本機 PDF，跳過下載（除錯用） |
 | `--holiday-years 2026,2027` | 要同步哪幾年的公眾假期 |
 
+### 每日自動同步（Windows 工作排程）
+
+已註冊一個每天 03:00 執行的排程，名稱 **`HKUST Archery - Calendar Sync`**。
+它會抓最新賽程、更新 `src/data/hkaa-calendar.json`，有變動就單獨 commit 那個檔案。
+
+失敗處理符合需求：
+
+| 情況 | 行為 |
+|---|---|
+| 網路斷線、腳本崩潰、被中斷 | 自動重試，最多 **5 次**（間隔 30/60/90/120 秒） |
+| 5 次都失敗 | 寫 `logs/LAST_ERROR.txt`、發 Windows 事件記錄、以 **exit 1** 結束 |
+
+```bash
+# 手動跑一次（等同排程做的事）
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync_calendar_job.ps1
+
+# 只看資料、不 commit
+... -File tools\sync_calendar_job.ps1 -NoCommit
+
+# 重新註冊排程（可改時間，或 -Unregister 移除）
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\register_calendar_job.ps1 -Time 03:00
+```
+
+- 電腦若在 03:00 關機，**開機後會補跑一次**（`StartWhenAvailable`）。
+- 用工作排程器而不是 App 內排程：DSH／App 沒開的時候也要能跑。
+- Python 套件放在 `.vendor/pylib`（不進版控）。換機器時要先安裝：
+  `python -m pip install --target .vendor/pylib pdfplumber`
+- 檢查狀態：`schtasks /query /tn "HKUST Archery - Calendar Sync" /v /fo LIST`
+
 > **PDF 的陷阱**：用一般文字抽取會爛掉（欄位交錯成 `1 1 1 8 9 / / 4 4 …`），
 > 必須用 `pdfplumber` 的表格模式。跨日賽事在 PDF 裡只有第一列填名稱與場地，
 > 腳本會向下補值，並保留每天的組別與賽制。另外跨日賽事**不是連續區間**
