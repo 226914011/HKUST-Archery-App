@@ -1,0 +1,51 @@
+name: Calendar sync
+
+# 每天把 HKAA 的賽事與公眾假期同步一次，並更新 GitHub Pages 上的 JSON。
+# 由 GitHub 執行，所以本機不用開著；Windows 排程可以留著當手動備援。
+
+on:
+  schedule:
+    # 19:00 UTC = 香港時間翌日 03:00
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: calendar-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pdfplumber
+        run: pip install --disable-pip-version-check pdfplumber
+
+      - name: Sync HKAA calendar
+        run: python tools/sync_hkaa_calendar.py --output src/data/hkaa-calendar.json
+
+      - name: Publish copy for GitHub Pages
+        run: cp src/data/hkaa-calendar.json docs/hkaa-calendar.json
+
+      - name: Commit when the data changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+          if git diff --quiet -- src/data/hkaa-calendar.json docs/hkaa-calendar.json; then
+            echo 'no change today'
+            exit 0
+          fi
+
+          git add src/data/hkaa-calendar.json docs/hkaa-calendar.json
+          git commit -m "chore(calendar): daily sync $(date -u +%F)"
+          git push

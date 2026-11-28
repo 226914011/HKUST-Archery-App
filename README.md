@@ -1,6 +1,6 @@
 # HKUST Archery Club App 🏹
 
-香港科技大學射箭學會的手機 App。已完成 **ScorePad 計分器**（完全離線、戴指套也按得準、App 被關掉也不會丟失正在進行的一輪），以及從總會官方 PDF 產生的 **HKAA 賽事日曆**。
+香港科技大學射箭學會的手機 App。已完成 **ScorePad 計分器**（完全離線、戴指套也按得準、App 被關掉也不會丟失正在進行的一輪），以及 **HKAA 賽事日曆**（總會 PDF、官網公告與公眾假期合併，每天自動同步）。
 
 > **狀態**：ScorePad 與 HKAA 賽事日曆可用，能在 Expo Go 社內試用。
 > **未實作**：Forum、社團練習行事曆、帳號與雲端同步（見下方「還沒有做的事」）。
@@ -26,7 +26,7 @@
 | 社團練習行事曆（每週日／週二自動產生） | 未開始 |
 | 帳號、`@connect.ust.hk` / `@ust.hk` 網域驗證 | 未開始 |
 | Supabase 雲端同步、跨裝置 | 未開始 |
-| 賽程自動更新（目前要有人手動跑腳本） | 未開始 |
+| 賽程自動更新 | 已完成：GitHub Actions 每日同步（Pages 需一次性啟用） |
 | 趨勢圖表、個人最佳 | 未開始 |
 
 ## 技術棧
@@ -77,12 +77,13 @@ npm run start:prod
 > 計分盤是 **3 欄 × 4 列**（不是 2 欄 × 6 列）、Calendar 標題有「**34 天假期**」。
 > 兩者都還是舊的，就代表 bundle 沒換。
 
-不需要任何環境變數或後端服務——v1 的資料只存在手機本機。
+不需要任何環境變數或後端服務就能跑——計分紀錄只存在手機本機。
+只有一個**選用**的變數 `EXPO_PUBLIC_CALENDAR_URL`，用來把賽程來源指到本機伺服器或別的 hosting（見「賽事日曆與資料同步」）。
 
 ## 開發指令
 
 ```bash
-npm test               # 單元與元件測試（114 個）
+npm test               # 單元與元件測試（148 個）
 npm run test:watch     # 監看模式
 npm run typecheck      # tsc --noEmit
 npx expo-doctor        # 檢查依賴與設定
@@ -105,7 +106,7 @@ src/
       HistoryScreen.tsx         歷史列表
       RoundDetailScreen.tsx     單回合明細
     Calendar/
-      CalendarScreen.tsx        HKAA 賽事日曆（讀打包的 JSON）
+      CalendarScreen.tsx        HKAA 賽事日曆（遠端 → 快取 → 內建）
     Forum/                      佔位畫面
   features/scorepad/
     types.ts                    Arrow / End / Round 資料模型與賽制預設
@@ -118,108 +119,65 @@ src/
   features/calendar/
     types.ts                    HKAA 賽事資料形狀
     selectors.ts                分組／排序／顯示格式（純函數）
-  data/hkaa-calendar.json       由工具產生的賽程快照（進版控）
+    source.ts                   資料來源解析與降級鏈（純函數）
+    useCalendarData.ts          GitHub Pages → 官網 → 快取 → 內建
+    hkaaLive.ts                 App 內的官網 HTML 解析（降級備援）
+  data/hkaa-calendar.json       內建賽程（進版控，離線保底）
   theme/colors.ts               共用顏色
   utils/format.ts               日期與平均值的顯示格式
   services/calendarSync/        舊的爬蟲樣板（已被 tools/ 取代，保留備查）
+.github/workflows/
+  calendar-sync.yml             每天在 GitHub 同步並更新 Pages 上的 JSON
+docs/hkaa-calendar.json         GitHub Pages 發佈的賽程（由 workflow 更新）
 tools/sync_hkaa_calendar.py     從官網 PDF 產生賽程 JSON
 docs/MVP-PLAN.md                MVP 計劃與範圍
 ```
 
 ## 賽事日曆與資料同步
 
-資料來自三個來源，由 `tools/sync_hkaa_calendar.py` 合併成一份 JSON 打包進 App：
+資料來源是一條**降級鏈**，順序固定；任何一層失敗都**不會清空畫面**：
 
-| 來源 | 提供什麼 | 角色 |
+| 層 | 來源 | 角色、產生方式與限制 |
 |---|---|---|
-| [本地賽事資訊](https://www.archery.org.hk/category/%E8%B3%87%E8%A8%8A%E5%88%86%E9%A1%9E/%E6%9C%AC%E5%9C%B0%E8%B3%BD%E4%BA%8B%E8%B3%87%E8%A8%8A)（HTML） | 精確時間、報名截止、官網公告 | **權威來源** |
-| 比賽時間表（PDF） | 組別、賽制、賽季全貌 | 補充 |
-| [GovHK 公眾假期](https://www.gov.hk/tc/about/abouthk/holiday/) | 每年公眾假期 | 獨立資料 |
+| 1 | **GitHub Pages 上的 JSON**（`https://226914011.github.io/HKUST-Archery-App/hkaa-calendar.json`） | **主要來源**。由 `.github/workflows/calendar-sync.yml` 每天 19:00 UTC（香港時間 03:00）在 GitHub 上自動執行產生，電腦不用開機。內容同時包含 PDF 的組別／賽制、官網的日期時間與報名截止，以及公眾假期。 |
+| 2 | **App 直接抓 HKAA 官網 HTML**（`src/features/calendar/hkaaLive.ts`） | 降級。只在第 1 層讀不到時才用。限制：手機端不可能解析 PDF，所以**沒有組別與賽制**；公告可能被截短；官網改版就會失效（失效就退回下一層）。畫面會顯示「來源：官網即時抓取（無組別賽制）」。 |
+| 3 | **手機上的快取**（AsyncStorage） | 上次成功抓取的內容。 |
+| 4 | **打包在 App 裡的內建副本** | 永遠的保底，離線可用。 |
 
-```
-三個來源 ──(tools/sync_hkaa_calendar.py)──> src/data/hkaa-calendar.json ──> 打包進 App
-```
+各層資料一律比較 `source.syncedAt`，用最新的一份；任何一層失敗都**不會清空畫面**。
+畫面上的「來源」標籤一定對應目前真正顯示的那份資料。
 
-**合併規則**：同一場賽事兩邊都有時，日期與時間用 HTML、組別與賽制用 PDF；
-只有 PDF 有的賽事仍然保留（官網還沒公布詳情的賽季後段）。
-標題寫法不同（`2026-2027年度香港盃射箭比賽` vs `香港盃射箭比賽`），
-所以配對時會剝掉賽季前綴、括號註記與結尾年份，並要求日期有重疊才視為同一場。
+### 程式位置
 
-- App 只讀打包進來的 JSON：**離線可用、不發任何網路請求**。
-- 更新資料時由維護者跑一次腳本，再 commit 產出的 JSON。
-
-```bash
-pip install pdfplumber
-python tools/sync_hkaa_calendar.py     # 或 npm run sync:calendar
-```
-
-| 參數 | 用途 |
+| 檔案 | 負責什麼 |
 |---|---|
-| `--pages N` | 抓幾頁本地賽事資訊（預設 3） |
-| `--pdf 檔案.pdf` | 用本機 PDF，跳過下載（除錯用） |
-| `--holiday-years 2026,2027` | 要同步哪幾年的公眾假期 |
+| `src/features/calendar/source.ts` | 抓取順序：`resolvePrimaryUrl`、`resolveRemoteCalendar` |
+| `src/features/calendar/useCalendarData.ts` | hook：載入、降級、寫入快取 |
+| `src/features/calendar/hkaaLive.ts` | 第 2 層：直接抓官網 HTML 並解析 |
+| `tools/sync_hkaa_calendar.py` | 每日同步腳本，產生 JSON |
 
-### 每日自動同步（Windows 工作排程）
+### 換網址與本機開發
 
-已註冊一個每天 03:00 執行的排程，名稱 **`HKUST Archery - Calendar Sync`**。
-它會抓最新賽程、更新 `src/data/hkaa-calendar.json`，有變動就單獨 commit 那個檔案。
+- 環境變數 `EXPO_PUBLIC_CALENDAR_URL` 可覆寫第 1 層網址（開發時指向本機伺服器、或日後換 hosting 都用這個）。
+- 本機開發／測試時可以 `npm run calendar:serve` 把 `src/data` 用 HTTP 服務在 8099 埠，再設
+  `EXPO_PUBLIC_CALENDAR_URL=http://<電腦IP>:8099/hkaa-calendar.json`。
 
-失敗處理符合需求：
+### 同步腳本
 
-| 情況 | 行為 |
-|---|---|
-| 網路斷線、腳本崩潰、被中斷 | 自動重試，最多 **5 次**（間隔 30/60/90/120 秒） |
-| 5 次都失敗 | 寫 `logs/LAST_ERROR.txt`、發 Windows 事件記錄、以 **exit 1** 結束 |
-
-```bash
-# 手動跑一次（等同排程做的事）
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync_calendar_job.ps1
-
-# 只看資料、不 commit
-... -File tools\sync_calendar_job.ps1 -NoCommit
-
-# 重新註冊排程（可改時間，或 -Unregister 移除）
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\register_calendar_job.ps1 -Time 03:00
-```
-
-- 電腦若在 03:00 關機，**開機後會補跑一次**（`StartWhenAvailable`）。
-- 用工作排程器而不是 App 內排程：DSH／App 沒開的時候也要能跑。
-- Python 套件放在 `.vendor/pylib`（不進版控）。換機器時要先安裝：
-  `python -m pip install --target .vendor/pylib pdfplumber`
-- 檢查狀態：`schtasks /query /tn "HKUST Archery - Calendar Sync" /v /fo LIST`
-
-### 資料從哪裡來（三層，之後換 hosting 不用改程式）
-
-| 層級 | 來源 | 用途 |
+| 方式 | 檔案／指令 | 說明 |
 |---|---|---|
-| 1 | 打包進 App 的 JSON | 永遠的保底，離線、沒有網路也能看 |
-| 2 | 上次成功抓取的快取（AsyncStorage） | 有連線抓過、之後離線時用 |
-| 3 | HTTP 抓取 `http://<電腦區網IP>:8099/hkaa-calendar.json` | **本機先更新，不用重建 bundle** |
+| GitHub Actions（預設） | `.github/workflows/calendar-sync.yml` → `tools/sync_hkaa_calendar.py` | 每天 19:00 UTC（香港時間 03:00）在 GitHub 上執行，電腦不用開機 |
+| 本機無人值守 | `npm run calendar:sync-job` | Windows 工作排程，失敗重試 5 次 |
 
-App 會用 Metro 的 host 自動推導第 3 層的網址（`exp://192.168.x.x:8081` → `http://192.168.x.x:8099/…`），
-所以只要手機和電腦在同一個 Wi-Fi 就能運作，不用任何設定。
-三份資料一律取 `source.syncedAt` 最新的那一份。
+### GitHub Pages 一次性設定
 
-**本機更新迴圈**（不用 rebuild、不用重啟 Metro）：
+到 repo 的 **Settings → Pages**，Source 選「**Deploy from a branch**」，Branch 選 `main`、
+資料夾選 `/docs`，存檔後等一兩分鐘。之後 JSON 會在
+`https://226914011.github.io/HKUST-Archery-App/hkaa-calendar.json`。
 
-```bash
-# 終端機 A：把 src/data 服務出去
-npm run calendar:serve
+> 若 Pages 未啟用，App 會自動改用「直接抓官網」這一層，所以畫面不會壞，只是少了組別／賽制。
 
-# 終端機 B（或等每天 03:00 的排程）：抓最新賽程
-npm run calendar:sync-job
-
-# App：Calendar 頁右上角按「重新整理」
-```
-
-頁面會顯示目前用的是哪一層：`來源：已連線更新 / 上次同步的快取 / 內建資料`；
-抓失敗時顯示原因，但**不會清空畫面**，會停留在現有資料。
-
-> 第一次啟動 `calendar:serve` 時 Windows 防火牆可能會問是否允許，選「私人網路」允許即可，
-> 否則手機連不到。服務綁在 `0.0.0.0:8099`。
-
-> 之後要放到網路上（Supabase／靜態 hosting），只需設定 `EXPO_PUBLIC_CALENDAR_URL`，
-> 或改 `src/features/calendar/source.ts` 的解析順序；**App 的畫面與資料流程都不用動**。
+### 解析器的陷阱
 
 > **PDF 的陷阱**：用一般文字抽取會爛掉（欄位交錯成 `1 1 1 8 9 / / 4 4 …`），
 > 必須用 `pdfplumber` 的表格模式。跨日賽事在 PDF 裡只有第一列填名稱與場地，
@@ -251,12 +209,12 @@ npm run calendar:sync-job
 3. **`storage.ts` 不 import AsyncStorage。** 只定義 `KeyValueStore` 介面，由 `localStore.ts` 注入。所以儲存層的測試不需要 mock 原生模組。
 4. **平均每箭沒射箭時回傳 0，不是 NaN。** 畫面不必到處寫防護。
 5. **寧可捲動，也不要壓扁按鈕。** 分數按鈕有 56pt 最小高度；螢幕太矮時整頁捲動，而不是把第 4–6 列壓成薄片。
-6. **賽程解析放在 repo 裡的工具，不在 App 裡。** PDF 解析需要原生函式庫，而且一年只更新幾次；放在工具裡壞了可以單獨修，不必發新版 App。
+6. **重解析放在 CI，輕解析才放 App。** PDF 解析需要原生函式庫，所以留在 `tools/`（由 GitHub Actions 執行）；App 裡只有 `hkaaLive.ts` 這個純 HTML 的降級備援，壞了也只影響備援，不影響主流程。
 
 ## 已知限制
 
 - **LICENSE 仍是 Expo 模板的版權聲明**（Copyright 650 Industries），尚未改成學會或作者名義。
-- 賽程是「快照」：官方改期後，要有人重跑 `npm run sync:calendar` 並重新發布才看得到。
+- 賽程最多落後一天：GitHub Actions 每天更新一次；若 Pages 讀不到，App 會改抓官網（但沒有組別與賽制），再不行就用快取。
 - 只支援 World Archery 室外靶面計分，沒有多弓種、沒有室內 18m 以外的室內賽制。
 - 沒有雲端備份：換手機或移除 App 就會失去紀錄。
 - `app.json` 的 Android package 仍是 `com.anonymous.app`，正式上架前要改。

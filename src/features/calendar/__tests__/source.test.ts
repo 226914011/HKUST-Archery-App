@@ -1,44 +1,29 @@
 import calendarJson from '../../../data/hkaa-calendar.json';
 import { HkaaCalendar } from '../types';
 import {
-  CALENDAR_ASSET_NAME,
-  CALENDAR_REMOTE_PORT,
+  PRIMARY_CALENDAR_URL,
   isCalendarPayload,
   pickNewerCalendar,
-  resolveCalendarUrl,
+  resolvePrimaryUrl,
+  resolveRemoteCalendar,
 } from '../source';
 
 const bundled = calendarJson as unknown as HkaaCalendar;
 
-describe('resolveCalendarUrl', () => {
-  it('沒有 hostUri 就不提供遠端網址（只用內建資料）', () => {
-    expect(resolveCalendarUrl(null)).toBeNull();
-    expect(resolveCalendarUrl(undefined)).toBeNull();
-    expect(resolveCalendarUrl('')).toBeNull();
+describe('resolvePrimaryUrl', () => {
+  it('預設指向 GitHub Pages 上的 JSON', () => {
+    expect(resolvePrimaryUrl()).toBe(PRIMARY_CALENDAR_URL);
+    expect(PRIMARY_CALENDAR_URL).toMatch(/^https:\/\/226914011\.github\.io\/HKUST-Archery-App\//);
   });
 
-  it('從 Metro 的 host 推導出電腦的區網網址', () => {
-    expect(resolveCalendarUrl('192.168.50.137:8081')).toBe(
-      `http://192.168.50.137:${CALENDAR_REMOTE_PORT}/${CALENDAR_ASSET_NAME}`,
-    );
-  });
-
-  it('也接受 exp:// 開頭的 hostUri', () => {
-    expect(resolveCalendarUrl('exp://192.168.50.137:8081')).toBe(
-      `http://192.168.50.137:${CALENDAR_REMOTE_PORT}/${CALENDAR_ASSET_NAME}`,
-    );
-  });
-
-  it('EXPO_PUBLIC_CALENDAR_URL 優先，日後換 hosting 只改環境變數', () => {
-    expect(resolveCalendarUrl('192.168.50.137:8081', 'https://example.com/cal.json')).toBe(
-      'https://example.com/cal.json',
+  it('EXPO_PUBLIC_CALENDAR_URL 可以覆寫（本機測試或換 hosting）', () => {
+    expect(resolvePrimaryUrl('http://192.168.50.137:8099/hkaa-calendar.json')).toBe(
+      'http://192.168.50.137:8099/hkaa-calendar.json',
     );
   });
 
   it('不是 http(s) 的覆寫值會被忽略', () => {
-    expect(resolveCalendarUrl('192.168.50.137:8081', 'file:///etc/passwd')).toBe(
-      `http://192.168.50.137:${CALENDAR_REMOTE_PORT}/${CALENDAR_ASSET_NAME}`,
-    );
+    expect(resolvePrimaryUrl('file:///etc/passwd')).toBe(PRIMARY_CALENDAR_URL);
   });
 });
 
@@ -83,5 +68,94 @@ describe('pickNewerCalendar', () => {
   it('候選資料的時間壞掉時不採用', () => {
     const broken = { ...bundled, source: { ...bundled.source, syncedAt: 'not-a-date' } };
     expect(pickNewerCalendar(newer, broken)).toBe(newer);
+  });
+});
+
+describe('resolveRemoteCalendar（降級鏈）', () => {
+  const holidays = [{ date: '2026-12-25', name: '聖誕節' }];
+
+  const liveCalendar: HkaaCalendar = {
+    source: { url: 'https://www.archery.org.hk/live', label: '即時抓取官網', season: null, syncedAt: '2026-11-28T02:00:00Z' },
+    eventCount: 1,
+    events: [
+      {
+        lot: null,
+        titleZh: '官網即時賽事',
+        titleEn: null,
+        venueCode: null,
+        venue: null,
+        organizer: null,
+        sanctioned: true,
+        remarks: null,
+        startTime: null,
+        endTime: null,
+        membershipEligible: null,
+        startDate: '2026-12-01',
+        endDate: '2026-12-01',
+        multiDay: false,
+        sources: ['live'],
+      },
+    ],
+    holidays: [],
+  };
+
+  it('第一優先：GitHub Pages 的 JSON', async () => {
+    const result = await resolveRemoteCalendar({
+      fetchPrimary: async () => bundled,
+      fetchLive: async () => liveCalendar,
+      fallbackHolidays: holidays,
+    });
+
+    expect(result.origin).toBe('remote');
+    expect(result.calendar).toBe(bundled);
+  });
+
+  it('JSON 讀不到就改成直接抓官網', async () => {
+    const result = await resolveRemoteCalendar({
+      fetchPrimary: async () => {
+        throw new Error('伺服器回應 404');
+      },
+      fetchLive: async () => liveCalendar,
+      fallbackHolidays: holidays,
+    });
+
+    expect(result.origin).toBe('live');
+    expect(result.calendar.events[0].titleZh).toBe('官網即時賽事');
+  });
+
+  it('JSON 格式不對也會降級（不是只有連線失敗）', async () => {
+    const result = await resolveRemoteCalendar({
+      fetchPrimary: async () => ({ nope: true }),
+      fetchLive: async () => liveCalendar,
+      fallbackHolidays: holidays,
+    });
+
+    expect(result.origin).toBe('live');
+  });
+
+  it('即時抓取沒有假期，沿用現有假期', async () => {
+    const result = await resolveRemoteCalendar({
+      fetchPrimary: async () => {
+        throw new Error('offline');
+      },
+      fetchLive: async () => liveCalendar,
+      fallbackHolidays: holidays,
+    });
+
+    expect(result.calendar.holidays).toEqual(holidays);
+  });
+
+  it('兩個遠端都失敗時丟出錯，讓呼叫端退回快取', async () => {
+    await expect(
+      resolveRemoteCalendar({
+        fetchPrimary: async () => {
+          throw new Error('伺服器回應 503');
+        },
+        fetchLive: async () => {
+          throw new Error('官網回應 403');
+        },
+        fallbackHolidays: holidays,
+      }),
+    ).rejects.toThrow(/503[\s\S]*403/);
   });
 });

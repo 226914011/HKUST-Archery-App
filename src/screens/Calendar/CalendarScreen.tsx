@@ -64,6 +64,7 @@ const ORIGIN_LABEL: Record<CalendarOrigin, string> = {
   bundled: '內建資料',
   cached: '上次同步的快取',
   remote: '已連線更新',
+  live: '官網即時抓取（無組別賽制）',
 };
 
 type Mode = 'month' | 'list';
@@ -135,10 +136,8 @@ export default function CalendarScreen() {
         </Pressable>
       </View>
 
-      <Text style={styles.originLine}>
-        來源：{ORIGIN_LABEL[origin]}
-        {error ? ` · ${error}` : ''}
-      </Text>
+      <Text style={styles.originLine}>來源：{ORIGIN_LABEL[origin]}</Text>
+      {error ? <Text style={styles.originError}>更新失敗：{error}</Text> : null}
 
       <View style={styles.segmented}>
         <Segment label="月曆" active={mode === 'month'} onPress={() => setMode('month')} />
@@ -421,6 +420,7 @@ const styles = StyleSheet.create({
   refreshButton: { paddingVertical: 2, paddingHorizontal: 4 },
   refreshText: { fontSize: 12, fontWeight: '700', color: colors.hkustBlue },
   originLine: { fontSize: 11, color: colors.textMuted, marginTop: 4 },
+  originError: { fontSize: 11, color: colors.danger, marginTop: 2, lineHeight: 16 },
 
   segmented: {
     flexDirection: 'row',
