@@ -1,9 +1,9 @@
 # HKUST Archery Club App 🏹
 
-香港科技大學射箭學會的手機 App。已完成 **ScorePad 計分器**（完全離線、戴指套也按得準、App 被關掉也不會丟失正在進行的一輪），以及 **HKAA 賽事日曆**（總會 PDF、官網公告與公眾假期合併，每天自動同步）。
+香港科技大學射箭學會的手機 App。已完成 **ScorePad 計分器**（完全離線、戴指套也按得準、App 被關掉也不會丟失正在進行的一輪）、**HKAA 賽事日曆**（總會 PDF、官網公告與公眾假期合併，每天自動同步）、**社團練習行事曆**、**射手統計**，以及本機離線 **論壇**。
 
-> **狀態**：ScorePad 與 HKAA 賽事日曆可用，能在 Expo Go 社內試用。
-> **未實作**：Forum、社團練習行事曆、帳號與雲端同步（見下方「還沒有做的事」）。
+> **狀態**：ScorePad、HKAA 賽事日曆、練習行事曆、射手統計與本機論壇可用，能在 Expo Go 社內試用。
+> **未實作**：帳號與雲端同步（Forum 與練習資料目前只存在手機本機）。
 
 ---
 
@@ -16,18 +16,19 @@
 - **每組一行**：已射的箭一組一列往下排，新的一組自動開新行，整輪掉分在哪一組一眼看得出來
 - **自動存檔**：每次改動 300ms 內落地，進入背景時立即寫入；重開 App 會問要不要接續
 - **歷史紀錄**：完成回合後可在「紀錄」查看列表與逐組逐箭明細，可刪除
-- **HKAA 賽事日曆**：**月曆格線**（有賽事標藍點、公眾假期標紅）＋清單兩種視圖，可翻月；點日期看當日賽事、時間、組別／賽制、報名截止與官網公告，並可一鍵跳轉總會官網文章。離線可讀
+- **HKAA 賽事日曆**：**月曆格線**（有賽事標藍點、公眾假期標紅）＋清單兩種視圖，可翻月；點日期看當日賽事、時間、組別／賽制、報名截止與官網公告（電郵／電話可直接點），並可一鍵跳轉總會官網文章。離線可讀
+- **社團練習行事曆**：每週日（本科生）、每週二（全員）自動產生；可加取消、改期、暫停區間、特殊練習與公告
+- **射手統計**：個人最佳、平均每箭、各距離比較、最近 10 輪趨勢
+- **本機論壇**：發文、最新／熱門排序、讚／踩投票、刪除（資料只存在手機）
 
 ## 還沒有做的事
 
 | 項目 | 狀態 |
 |---|---|
-| Forum（討論版） | 佔位畫面 |
-| 社團練習行事曆（每週日／週二自動產生） | 未開始 |
 | 帳號、`@connect.ust.hk` / `@ust.hk` 網域驗證 | 未開始 |
-| Supabase 雲端同步、跨裝置 | 未開始 |
+| Supabase 雲端同步、跨裝置（計分、論壇、練習） | 未開始 |
+| Forum 後端與身份驗證 | 未開始（目前是本機離線版） |
 | 賽程自動更新 | 已完成：GitHub Actions 每日同步（Pages 需一次性啟用） |
-| 趨勢圖表、個人最佳 | 未開始 |
 
 ## 技術棧
 
@@ -83,7 +84,7 @@ npm run start:prod
 ## 開發指令
 
 ```bash
-npm test               # 單元與元件測試（148 個）
+npm test               # 單元與元件測試
 npm run test:watch     # 監看模式
 npm run typecheck      # tsc --noEmit
 npx expo-doctor        # 檢查依賴與設定
@@ -97,17 +98,21 @@ index.ts                        入口
 App.tsx                         SafeAreaProvider + 導航
 src/
   navigation/
-    RootNavigator.tsx           底部三個 tab
-    ScorePadStack.tsx           ScorePad tab 內的堆疊（計分 → 歷史 → 詳情）
+    RootNavigator.tsx           底部四個 tab（計分、練習、賽事、論壇）
+    ScorePadStack.tsx           ScorePad tab 內的堆疊（計分 → 統計／歷史 → 詳情）
     types.ts                    導航參數型別
   screens/
     ScorePad/
       ScorePadScreen.tsx        設定 / 計分（依狀態切換）
       HistoryScreen.tsx         歷史列表
       RoundDetailScreen.tsx     單回合明細
+      StatsScreen.tsx           射手統計
+    Practice/
+      PracticeScreen.tsx        社團練習行事曆
     Calendar/
       CalendarScreen.tsx        HKAA 賽事日曆（遠端 → 快取 → 內建）
-    Forum/                      佔位畫面
+    Forum/
+      ForumScreen.tsx           本機論壇
   features/scorepad/
     types.ts                    Arrow / End / Round 資料模型與賽制預設
     scoring.ts                  全部計分規則（純函數，可完整測試）
@@ -122,12 +127,16 @@ src/
     source.ts                   資料來源解析與降級鏈（純函數）
     useCalendarData.ts          GitHub Pages → 官網 → 快取 → 內建
     hkaaLive.ts                 App 內的官網 HTML 解析（降級備援）
+  features/practice/            練習行事曆（排程、例外、儲存、hook）
+  features/stats/               射手統計純函數
+  features/forum/               本機論壇（儲存、排序、hook）
   data/hkaa-calendar.json       內建賽程（進版控，離線保底）
   theme/colors.ts               共用顏色
   utils/format.ts               日期與平均值的顯示格式
   services/calendarSync/        舊的爬蟲樣板（已被 tools/ 取代，保留備查）
 .github/workflows/
   calendar-sync.yml             每天在 GitHub 同步並更新 Pages 上的 JSON
+  ci.yml                        push／PR 時跑 tsc 與完整測試
 docs/hkaa-calendar.json         GitHub Pages 發佈的賽程（由 workflow 更新）
 tools/sync_hkaa_calendar.py     從官網 PDF 產生賽程 JSON
 docs/MVP-PLAN.md                MVP 計劃與範圍
@@ -213,13 +222,11 @@ docs/MVP-PLAN.md                MVP 計劃與範圍
 
 ## 已知限制
 
-- **LICENSE 仍是 Expo 模板的版權聲明**（Copyright 650 Industries），尚未改成學會或作者名義。
 - 賽程最多落後一天：GitHub Actions 每天更新一次；若 Pages 讀不到，App 會改抓官網（但沒有組別與賽制），再不行就用快取。
 - 只支援 World Archery 室外靶面計分，沒有多弓種、沒有室內 18m 以外的室內賽制。
 - 沒有雲端備份：換手機或移除 App 就會失去紀錄。
-- `app.json` 的 Android package 仍是 `com.anonymous.app`，正式上架前要改。
 - `android/` 與 `ios/` 不進版控（Continuous Native Generation）：需要原生建置時才用 `npx expo prebuild` 產生。
 
 ## 授權
 
-程式碼沿用專案原有的 MIT 授權檔；`LICENSE` 內容待確認後更新。
+程式碼採用 MIT 授權，詳見 [`LICENSE`](./LICENSE)。

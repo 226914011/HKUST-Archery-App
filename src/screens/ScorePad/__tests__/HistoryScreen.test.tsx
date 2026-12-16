@@ -22,6 +22,11 @@ const route = { key: 'history', name: 'History' } as unknown as Props['route'];
 
 const INDEX_KEY = '@archery/v1:index';
 
+// 冷啟動時，RN 元件與測試 renderer 的模組會在第一次 render 才被轉譯／載入，
+// 實測第一個測試的 await render 可以到 ~12 秒（Jest 預設逾時只有 5 秒）。
+// 這是測試環境的暖機成本，不是畫面真的慢；留 30 秒給冷快取／慢 CI。
+jest.setTimeout(30_000);
+
 const summary = {
   id: 'round-1',
   createdAt: '2026-11-01T02:00:00.000Z',

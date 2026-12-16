@@ -7,4 +7,5 @@ export type ScorePadStackParamList = {
   ActiveRound: undefined;
   History: undefined;
   RoundDetail: { roundId: string };
+  Stats: undefined;
 };

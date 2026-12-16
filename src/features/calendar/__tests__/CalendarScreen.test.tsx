@@ -10,6 +10,11 @@ import { monthLabel, monthOf, todayIso } from '../selectors';
 // 注意：CalendarScreen 讀的是真實的 src/data/hkaa-calendar.json，
 // 所以這些測試同時也在驗證「打包的資料真的能被畫面消費」。
 
+// 冷啟動時，RN 元件與測試 renderer 的模組會在第一次 render 才被轉譯／載入，
+// 實測第一個測試的 await render 可以到 ~12 秒（Jest 預設逾時只有 5 秒）。
+// 這是測試環境的暖機成本，不是畫面真的慢；留 30 秒給冷快取／慢 CI。
+jest.setTimeout(30_000);
+
 const WAIT = { timeout: 5000 };
 
 describe('CalendarScreen', () => {

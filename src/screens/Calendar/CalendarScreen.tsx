@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import calendarJson from '../../data/hkaa-calendar.json';
+import LinkifiedText from '../../features/calendar/components/LinkifiedText';
 import MonthGrid from '../../features/calendar/components/MonthGrid';
 import OfficialLink from '../../features/calendar/components/OfficialLink';
 import {
@@ -270,9 +271,7 @@ function DayEventCard({ event, day }: { event: HkaaEvent; day: HkaaDay | null })
       {format ? <Text style={styles.dayFormat}>{format}</Text> : null}
       {deadline ? <Text style={styles.deadline}>報名截止 {deadline}</Text> : null}
       {announcements.map((note) => (
-        <Text key={note} style={styles.announcement}>
-          · {note}
-        </Text>
+        <LinkifiedText key={note} text={`· ${note}`} style={styles.announcement} />
       ))}
       {event.organizer ? <Text style={styles.dayMeta}>籌備：{event.organizer}</Text> : null}
       {event.url ? <OfficialLink url={event.url} style={styles.dayLink} /> : null}
@@ -394,9 +393,7 @@ function EventRow({ event, expanded, onPress, dimmed }: RowProps) {
               </Text>
             ) : null}
             {(event.announcements ?? []).map((note) => (
-              <Text key={note} style={styles.detailMeta}>
-                · {note}
-              </Text>
+              <LinkifiedText key={note} text={`· ${note}`} style={styles.detailMeta} />
             ))}
             {event.organizer ? <Text style={styles.detailMeta}>籌備：{event.organizer}</Text> : null}
             {event.membershipEligible !== null ? (
