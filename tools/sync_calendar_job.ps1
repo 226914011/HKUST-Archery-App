@@ -6,7 +6,7 @@
     這是給 Windows 工作排程器呼叫的無人值守腳本，不是給人互動用的。
 
     - 最多嘗試 5 次；每次失敗後等待 30/60/90/120 秒再試
-    - 成功後只 commit src/data/hkaa-calendar.json 這一個檔案
+    - 成功後把 JSON 一併寫到 src/data 與 docs（GitHub Pages），只 commit 這兩個檔案
     - 5 次都失敗就寫 logs/LAST_ERROR.txt、發出 Windows 事件記錄、以 exit 1 結束
       （排程器的「上次執行結果」也會是 0x1）
 
@@ -31,8 +31,9 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $LogDir = Join-Path $RepoRoot 'logs'
 $LogFile = Join-Path $LogDir 'calendar-sync.log'
 $ErrorFile = Join-Path $LogDir 'LAST_ERROR.txt'
-$DataRelPath = 'src/data/hkaa-calendar.json'
-$DataPath = Join-Path $RepoRoot $DataRelPath
+$DataRelPaths = @('src/data/hkaa-calendar.json', 'docs/hkaa-calendar.json')
+$DataPath = Join-Path $RepoRoot $DataRelPaths[0]
+$PagesPath = Join-Path $RepoRoot $DataRelPaths[1]
 $VendorLib = Join-Path $RepoRoot '.vendor/pylib'
 $PythonPathFile = Join-Path $RepoRoot '.vendor/python-path.txt'
 
@@ -111,14 +112,16 @@ function Publish-Data {
     param([string]$SourcePath)
 
     $before = Get-FileStamp -Path $DataPath
+    $pagesBefore = Get-FileStamp -Path $PagesPath
     $after = Get-FileStamp -Path $SourcePath
-    if ($before -eq $after) {
+    if (($before -eq $after) -and ($pagesBefore -eq $after)) {
         Write-Log '資料沒有變動'
         return $false
     }
 
     Copy-Item -Path $SourcePath -Destination $DataPath -Force
-    Write-Log '資料已更新'
+    Copy-Item -Path $SourcePath -Destination $PagesPath -Force
+    Write-Log '資料已更新（src/data 與 docs）'
 
     if ($NoCommit) {
         Write-Log '已指定 -NoCommit，略過 commit'
@@ -126,7 +129,7 @@ function Publish-Data {
     }
 
     try {
-        & git -C $RepoRoot add -- $DataRelPath 2>&1 | Out-Null
+        & git -C $RepoRoot add -- $DataRelPaths 2>&1 | Out-Null
         $staged = & git -C $RepoRoot diff --cached --name-only 2>&1
         if (-not ($staged -match 'hkaa-calendar')) {
             Write-Log 'git 沒有偵測到需要提交的變更' 'WARN'
@@ -134,7 +137,7 @@ function Publish-Data {
         }
 
         $message = 'chore(calendar): daily sync {0}' -f (Get-Date -Format 'yyyy-MM-dd')
-        & git -C $RepoRoot commit -m $message -- $DataRelPath 2>&1 | Out-Null
+        & git -C $RepoRoot commit -m $message -- $DataRelPaths 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
             Write-Log "已 commit：$message"
         } else {

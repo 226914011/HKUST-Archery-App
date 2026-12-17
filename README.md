@@ -137,7 +137,7 @@ src/
 .github/workflows/
   calendar-sync.yml             每天在 GitHub 同步並更新 Pages 上的 JSON
   ci.yml                        push／PR 時跑 tsc 與完整測試
-docs/hkaa-calendar.json         GitHub Pages 發佈的賽程（由 workflow 更新）
+docs/hkaa-calendar.json         GitHub Pages 發佈的賽程（由 workflow 或本機排程更新）
 tools/sync_hkaa_calendar.py     從官網 PDF 產生賽程 JSON
 docs/MVP-PLAN.md                MVP 計劃與範圍
 ```
@@ -176,7 +176,7 @@ docs/MVP-PLAN.md                MVP 計劃與範圍
 | 方式 | 檔案／指令 | 說明 |
 |---|---|---|
 | GitHub Actions（預設） | `.github/workflows/calendar-sync.yml` → `tools/sync_hkaa_calendar.py` | 每天 19:00 UTC（香港時間 03:00）在 GitHub 上執行，電腦不用開機 |
-| 本機無人值守 | `npm run calendar:sync-job` | Windows 工作排程，失敗重試 5 次 |
+| 本機無人值守 | `npm run calendar:sync-job` | Windows 工作排程，失敗重試 5 次；同步後一併更新 `src/data` 與 `docs` |
 
 ### GitHub Pages 一次性設定
 
