@@ -1,12 +1,14 @@
 name: Calendar sync
 
-# 每天把 HKAA 的賽事與公眾假期同步一次，並更新 GitHub Pages 上的 JSON。
-# 由 GitHub 執行，所以本機不用開著；Windows 排程可以留著當手動備援。
+# 手動備援：在 GitHub-hosted runner 上跑同一支同步腳本。
+#
+# HKAA 官網在 Cloudflare 後面，會對 GitHub runner 的機房 IP 出 managed challenge
+# （403、cf-mitigated: challenge；瀏覽器式 headers、curl_cffi、Playwright 與公開
+# proxy 都試過，過不了）。每日同步實際上由本機 Windows 工作排程
+# tools/sync_calendar_job.ps1 執行：commit 後 push，GitHub Pages 由 push 自動更新。
+# 這裡只保留 workflow_dispatch，待日後有能通過 Cloudflare 的網絡時再手動使用。
 
 on:
-  schedule:
-    # 19:00 UTC = 香港時間翌日 03:00
-    - cron: '0 19 * * *'
   workflow_dispatch:
 
 permissions:

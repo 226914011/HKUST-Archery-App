@@ -28,7 +28,7 @@
 | 帳號、`@connect.ust.hk` / `@ust.hk` 網域驗證 | 未開始 |
 | Supabase 雲端同步、跨裝置（計分、論壇、練習） | 未開始 |
 | Forum 後端與身份驗證 | 未開始（目前是本機離線版） |
-| 賽程自動更新 | 已完成：GitHub Actions 每日同步（Pages 需一次性啟用） |
+| 賽程自動更新 | 已完成：本機 Windows 排程每日同步並 push 到 `main`（Pages 自動更新）；GitHub Actions 的 workflow 只保留手動備援 |
 
 ## 技術棧
 
@@ -135,9 +135,9 @@ src/
   utils/format.ts               日期與平均值的顯示格式
   services/calendarSync/        舊的爬蟲樣板（已被 tools/ 取代，保留備查）
 .github/workflows/
-  calendar-sync.yml             每天在 GitHub 同步並更新 Pages 上的 JSON
+  calendar-sync.yml             手動備援的同步 workflow（GitHub runner 會被 HKAA 的 Cloudflare 擋）
   ci.yml                        push／PR 時跑 tsc 與完整測試
-docs/hkaa-calendar.json         GitHub Pages 發佈的賽程（由 workflow 或本機排程更新）
+docs/hkaa-calendar.json         GitHub Pages 發佈的賽程（由本機排程更新；workflow 為手動備援）
 tools/sync_hkaa_calendar.py     從官網 PDF 產生賽程 JSON
 docs/MVP-PLAN.md                MVP 計劃與範圍
 ```
@@ -148,7 +148,7 @@ docs/MVP-PLAN.md                MVP 計劃與範圍
 
 | 層 | 來源 | 角色、產生方式與限制 |
 |---|---|---|
-| 1 | **GitHub Pages 上的 JSON**（`https://226914011.github.io/HKUST-Archery-App/hkaa-calendar.json`） | **主要來源**。由 `.github/workflows/calendar-sync.yml` 每天 19:00 UTC（香港時間 03:00）在 GitHub 上自動執行產生，電腦不用開機。內容同時包含 PDF 的組別／賽制、官網的日期時間與報名截止，以及公眾假期。 |
+| 1 | **GitHub Pages 上的 JSON**（`https://226914011.github.io/HKUST-Archery-App/hkaa-calendar.json`） | **主要來源**。由本機 Windows 排程每天同步（成功後 commit + push，Pages 由 push 自動重建）；GitHub Actions 的 workflow 只保留手動 `workflow_dispatch`。內容同時包含 PDF 的組別／賽制、官網的日期時間與報名截止，以及公眾假期。 |
 | 2 | **App 直接抓 HKAA 官網 HTML**（`src/features/calendar/hkaaLive.ts`） | 降級。只在第 1 層讀不到時才用。限制：手機端不可能解析 PDF，所以**沒有組別與賽制**；公告可能被截短；官網改版就會失效（失效就退回下一層）。畫面會顯示「來源：官網即時抓取（無組別賽制）」。 |
 | 3 | **手機上的快取**（AsyncStorage） | 上次成功抓取的內容。 |
 | 4 | **打包在 App 裡的內建副本** | 永遠的保底，離線可用。 |
@@ -175,8 +175,10 @@ docs/MVP-PLAN.md                MVP 計劃與範圍
 
 | 方式 | 檔案／指令 | 說明 |
 |---|---|---|
-| GitHub Actions（預設） | `.github/workflows/calendar-sync.yml` → `tools/sync_hkaa_calendar.py` | 每天 19:00 UTC（香港時間 03:00）在 GitHub 上執行，電腦不用開機 |
-| 本機無人值守 | `npm run calendar:sync-job` | Windows 工作排程，失敗重試 5 次；同步後一併更新 `src/data` 與 `docs` |
+| 本機無人值守（主要） | `npm run calendar:sync-job` | Windows 工作排程每天 03:00；失敗重試 5 次；同步後一併更新 `src/data` 與 `docs`，commit 後 push 到 `main`（GitHub Pages 由 push 重建） |
+| GitHub Actions（手動備援） | `.github/workflows/calendar-sync.yml` → `tools/sync_hkaa_calendar.py` | 只保留 `workflow_dispatch`。**GitHub-hosted runner 會被 HKAA 的 Cloudflare managed challenge 擋住**（HTTP 403、`cf-mitigated: challenge`）；瀏覽器式 headers、curl_cffi、Playwright Chromium／Chrome（headless 與 xvfb headed）及公開 proxy 都試過，只有本機網絡 IP 抓得到。 |
+
+> **為甚麼不用 GitHub Actions 每日同步？** HKAA 官網在 Cloudflare 後面，會對 GitHub-hosted runner 的機房 IP 出 managed challenge，等 90 秒也不會通過；同一支腳本在本機網絡 IP 全部 200。所以每日更新依賴本機 Windows 排程（電腦要開機且使用者已登入）。腳本會把每次請求的 URL、HTTP 狀態、`cf-ray` 與 challenge 資訊印到日誌（`logs/calendar-sync.log`／Actions log），方便日後排查。push 需要本機已設定好的 Git Credential Manager 憑證。
 
 ### GitHub Pages 一次性設定
 
@@ -218,11 +220,11 @@ docs/MVP-PLAN.md                MVP 計劃與範圍
 3. **`storage.ts` 不 import AsyncStorage。** 只定義 `KeyValueStore` 介面，由 `localStore.ts` 注入。所以儲存層的測試不需要 mock 原生模組。
 4. **平均每箭沒射箭時回傳 0，不是 NaN。** 畫面不必到處寫防護。
 5. **寧可捲動，也不要壓扁按鈕。** 分數按鈕有 56pt 最小高度；螢幕太矮時整頁捲動，而不是把第 4–6 列壓成薄片。
-6. **重解析放在 CI，輕解析才放 App。** PDF 解析需要原生函式庫，所以留在 `tools/`（由 GitHub Actions 執行）；App 裡只有 `hkaaLive.ts` 這個純 HTML 的降級備援，壞了也只影響備援，不影響主流程。
+6. **重解析放在 CI，輕解析才放 App。** PDF 解析需要原生函式庫，所以留在 `tools/`（由本機排程／手動 workflow 執行）；App 裡只有 `hkaaLive.ts` 這個純 HTML 的降級備援，壞了也只影響備援，不影響主流程。
 
 ## 已知限制
 
-- 賽程最多落後一天：GitHub Actions 每天更新一次；若 Pages 讀不到，App 會改抓官網（但沒有組別與賽制），再不行就用快取。
+- 賽程最多落後一天：本機 Windows 排程每天更新一次（需要電腦開機並登入，成功後 push 到 `main`）；若 Pages 讀不到，App 會改抓官網（但沒有組別與賽制），再不行就用快取。
 - 只支援 World Archery 室外靶面計分，沒有多弓種、沒有室內 18m 以外的室內賽制。
 - 沒有雲端備份：換手機或移除 App 就會失去紀錄。
 - `android/` 與 `ios/` 不進版控（Continuous Native Generation）：需要原生建置時才用 `npx expo prebuild` 產生。

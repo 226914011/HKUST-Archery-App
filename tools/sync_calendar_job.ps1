@@ -7,11 +7,12 @@
 
     - 最多嘗試 5 次；每次失敗後等待 30/60/90/120 秒再試
     - 成功後把 JSON 一併寫到 src/data 與 docs（GitHub Pages），只 commit 這兩個檔案
+    - commit 後 push 到 origin/main，GitHub Pages 由 push 自動重建
     - 5 次都失敗就寫 logs/LAST_ERROR.txt、發出 Windows 事件記錄、以 exit 1 結束
       （排程器的「上次執行結果」也會是 0x1）
 
 .PARAMETER NoCommit
-    只更新 JSON，不建立 git commit。
+    只更新 JSON，不建立 git commit，也不 push。
 
 .EXAMPLE
     pwsh -NoProfile -File tools\sync_calendar_job.ps1
@@ -150,6 +151,51 @@ function Publish-Data {
     return $true
 }
 
+function Push-ToRemote {
+    # 把本機 commit 推到 origin/main；GitHub Pages 由 push 自動重建。
+    # 排程以 Windows PowerShell 執行，PATH 未必有 Git Credential Manager 的目錄。
+    try {
+        $branch = (& git -C $RepoRoot rev-parse --abbrev-ref HEAD 2>&1 | Out-String).Trim()
+        if ($branch -ne 'main') {
+            Write-Log "目前分支是 $branch（不是 main）；略過 push" 'WARN'
+            return $false
+        }
+
+        $gitCommand = Get-Command git -ErrorAction SilentlyContinue
+        if ($gitCommand) {
+            $gitRoot = Split-Path -Parent (Split-Path -Parent $gitCommand.Source)
+            $gcmDir = Join-Path $gitRoot 'mingw64\bin'
+            if (Test-Path $gcmDir) { $env:Path = "$gcmDir;$env:Path" }
+        }
+
+        # 無人值守：不要彈出 GCM 的互動視窗，也不要等終端輸入
+        $env:GIT_TERMINAL_PROMPT = '0'
+        $env:GCM_INTERACTIVE = 'never'
+
+        # git push 會把正常進度寫到 stderr；Windows PowerShell 5.1 在 Stop 模式下
+        # 會把它當成終止錯誤，所以 push 期間改用 Continue。
+        $previousPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            for ($pushAttempt = 1; $pushAttempt -le 3; $pushAttempt++) {
+                $output = & git -C $RepoRoot push origin main 2>&1 | Out-String
+                if ($LASTEXITCODE -eq 0) {
+                    Write-Log '已 push 到 origin/main（GitHub Pages 會自動更新）'
+                    return $true
+                }
+                Write-Log ("git push 失敗（第 {0}/3 次）：{1}" -f $pushAttempt, $output.Trim()) 'WARN'
+                if ($pushAttempt -lt 3) { Start-Sleep -Seconds (15 * $pushAttempt) }
+            }
+        } finally {
+            $ErrorActionPreference = $previousPreference
+        }
+        return $false
+    } catch {
+        Write-Log "git push 例外：$($_.Exception.Message)" 'WARN'
+        return $false
+    }
+}
+
 function Send-FailureSignal {
     param([string]$Reason)
 
@@ -188,6 +234,14 @@ for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
 
         Invoke-Sync -Python $python -OutputPath $tempOutput
         $changed = Publish-Data -SourcePath $tempOutput
+
+        if ($changed -and -not $NoCommit) {
+            if (-not (Push-ToRemote)) {
+                Write-Log '推送失敗：資料已 commit 在本機，但 GitHub Pages 尚未更新' 'ERROR'
+                if (Test-Path $tempOutput) { Remove-Item $tempOutput -Force }
+                exit 1
+            }
+        }
 
         if (Test-Path $ErrorFile) { Remove-Item $ErrorFile -Force }
         $summary = if ($changed) { '有更新' } else { '無變更' }
