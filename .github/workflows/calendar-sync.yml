@@ -31,6 +31,8 @@ jobs:
         run: pip install --disable-pip-version-check pdfplumber
 
       - name: Sync HKAA calendar
+        env:
+          PYTHONUNBUFFERED: '1'
         run: python tools/sync_hkaa_calendar.py --output src/data/hkaa-calendar.json
 
       - name: Publish copy for GitHub Pages

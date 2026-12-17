@@ -36,9 +36,11 @@ from __future__ import annotations
 import argparse
 import html as html_lib
 import json
+import platform
 import re
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -86,28 +88,93 @@ WS_RE = re.compile(r"\s+")
 
 HEADER_MARKERS = ("日期", "賽事名稱")
 
+CLOUDFLARE_TRACE_URL = "https://www.cloudflare.com/cdn-cgi/trace"
+
 
 # ---------------------------------------------------------------------------
 # HTTP
 # ---------------------------------------------------------------------------
 
 
+def _compact(text: str, limit: int = 200) -> str:
+    single = WS_RE.sub(" ", text).strip()
+    return single if len(single) <= limit else single[:limit] + "…"
+
+
+def _header_summary(headers) -> str:
+    """只列出與 Cloudflare 判斷有關的回應標頭，避免日誌被雜訊淹沒。"""
+    keys = (
+        "server",
+        "cf-ray",
+        "cf-mitigated",
+        "cf-cache-status",
+        "content-type",
+        "content-length",
+        "location",
+    )
+    return " ".join(f"{key}={headers.get(key)}" for key in keys if headers.get(key))
+
+
+def _report_http_error(error: urllib.error.HTTPError, url: str, started: float) -> None:
+    body = error.read().decode("utf-8", errors="replace")
+    title_match = re.search(r"<title[^>]*>(.*?)</title>", body, re.S | re.IGNORECASE)
+    title = _compact(strip_html(title_match.group(1))) if title_match else ""
+    print(
+        f"    ← HTTP {error.code} {url} {time.monotonic() - started:.1f}s"
+        f" | {_header_summary(error.headers)} | title={title!r}",
+        flush=True,
+    )
+    excerpt = _compact(strip_html(body), 300)
+    if excerpt:
+        print(f"      body: {excerpt!r}", flush=True)
+
+
+def print_environment() -> None:
+    """GitHub Actions 日誌用：環境與對外 IP（失敗不影響同步）。"""
+    print(f"環境：Python {sys.version.split()[0]} / {platform.platform()}", flush=True)
+    print(f"User-Agent：{REQUEST_HEADERS['User-Agent']}", flush=True)
+    try:
+        request = urllib.request.Request(CLOUDFLARE_TRACE_URL, headers=REQUEST_HEADERS)
+        with urllib.request.urlopen(request, timeout=15) as response:
+            trace = response.read().decode("utf-8", errors="replace")
+    except Exception as error:  # 只是診斷資訊，不能讓同步因此失敗
+        print(f"對外網路資訊取得失敗：{error!r}", flush=True)
+        return
+
+    wanted = ("ip", "loc", "colo", "tls", "http", "uag")
+    values = {}
+    for line in trace.splitlines():
+        key, _, value = line.partition("=")
+        if key in wanted:
+            values[key] = value
+    print(
+        "對外網路（Cloudflare trace）：" + " ".join(f"{key}={values.get(key, '')}" for key in wanted),
+        flush=True,
+    )
+
+
 def fetch(url: str) -> str:
+    print(f"  → GET {url}", flush=True)
     request = urllib.request.Request(url, headers=REQUEST_HEADERS)
+    started = time.monotonic()
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
-            return decode_cf_emails(response.read().decode("utf-8", errors="replace"))
+            body = response.read()
+            print(
+                f"    ← {response.status} {len(body)} bytes {time.monotonic() - started:.1f}s"
+                f" | {_header_summary(response.headers)}",
+                flush=True,
+            )
+            if response.geturl() != url:
+                print(f"      redirect → {response.geturl()}", flush=True)
+            return decode_cf_emails(body.decode("utf-8", errors="replace"))
     except urllib.error.HTTPError as error:
         # Cloudflare 的 403 是 HTML challenge，只看 status code 分不出是 UA、IP
         # 還是官網改版；把辨識資訊印出來，GitHub Actions 的日誌才查得出原因。
-        body = error.read().decode("utf-8", errors="replace")
-        title_match = re.search(r"<title[^>]*>(.*?)</title>", body, re.S | re.IGNORECASE)
-        title = WS_RE.sub(" ", strip_html(title_match.group(1))).strip() if title_match else ""
-        print(
-            f"  ! HTTP {error.code} {url}"
-            f"（cf-mitigated={error.headers.get('cf-mitigated')}, title={title!r}）",
-            file=sys.stderr,
-        )
+        _report_http_error(error, url, started)
+        raise
+    except Exception as error:
+        print(f"    ← 連線失敗 {time.monotonic() - started:.1f}s：{error!r}", flush=True)
         raise
 
 
@@ -358,9 +425,24 @@ def find_calendar_pdf() -> tuple[str, str]:
 
 def download(url: str) -> Path:
     target = Path(tempfile.gettempdir()) / "hkaa-calendar.pdf"
+    print(f"  → GET {url}（PDF）", flush=True)
     request = urllib.request.Request(url, headers=REQUEST_HEADERS)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        target.write_bytes(response.read())
+    started = time.monotonic()
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            body = response.read()
+            print(
+                f"    ← {response.status} {len(body)} bytes {time.monotonic() - started:.1f}s"
+                f" | {_header_summary(response.headers)}",
+                flush=True,
+            )
+            target.write_bytes(body)
+    except urllib.error.HTTPError as error:
+        _report_http_error(error, url, started)
+        raise
+    except Exception as error:
+        print(f"    ← 連線失敗 {time.monotonic() - started:.1f}s：{error!r}", flush=True)
+        raise
     return target
 
 
@@ -688,6 +770,8 @@ def main() -> int:
     parser.add_argument("--output", default="src/data/hkaa-calendar.json")
     parser.add_argument("--holiday-years", default="2026,2027")
     args = parser.parse_args()
+
+    print_environment()
 
     print(f"讀取本地賽事資訊（{args.pages} 頁）…")
     web_events = parse_web_events(args.pages)
