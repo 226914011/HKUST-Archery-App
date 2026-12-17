@@ -1,10 +1,17 @@
 name: CF probe
 
 # 一次性診斷用：測試 GitHub-hosted runner 能否通過 HKAA 官網的 Cloudflare
-# managed challenge。只可手動 workflow_dispatch，不是每日同步的一部分。
+# managed challenge。不是每日同步的一部分；workflow_dispatch 需要 workflow
+# 存在於預設分支，所以另加只限本修正分支的 push 觸發。
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/calendar-sync-cloudflare
+    paths:
+      - .github/workflows/cf-probe.yml
+      - tools/cf_probe.py
 
 permissions:
   contents: read
