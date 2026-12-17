@@ -58,16 +58,33 @@ def _probe_browser(label: str, channel: str | None, headed: bool) -> None:
                 f"[{label}] first status={response.status if response else None} title={page.title()!r}",
                 flush=True,
             )
-            for step in range(1, 7):
+            for step in range(1, 19):
                 page.wait_for_timeout(5000)
                 title = page.title()
                 html = page.content()
+                has_events = "本地賽事資訊" in html
+                challenge = (
+                    "Just a moment" in title
+                    or "請稍候" in title
+                    or "challenge-platform" in html
+                    or "cf-challenge" in html
+                )
                 print(
-                    f"[{label}] t+{step * 5}s title={title!r} bytes={len(html)}"
-                    f" challenge={'Just a moment' in title} local_events={'本地賽事資訊' in html}",
+                    f"[{label}] t+{step * 5}s url={page.url!r} title={title!r} bytes={len(html)}"
+                    f" challenge={challenge} local_events={has_events}",
                     flush=True,
                 )
-                if "Just a moment" not in title:
+                if has_events:
+                    body_text = page.inner_text("body")[:200].replace("\n", " ")
+                    print(f"[{label}] CONTENT: {body_text!r}", flush=True)
+                    # challenge 通過後，同一個 context 的 cookie 能否繼續抓其他頁？
+                    second = context.request.get(EVENTS_URL + "?page=1", timeout=60000)
+                    second_text = second.text()
+                    print(
+                        f"[{label}] context.request page=2 status={second.status}"
+                        f" bytes={len(second.body())} local_events={'本地賽事資訊' in second_text}",
+                        flush=True,
+                    )
                     break
         finally:
             browser.close()
