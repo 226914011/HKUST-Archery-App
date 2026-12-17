@@ -39,12 +39,24 @@ import json
 import re
 import sys
 import tempfile
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 SITE = "https://www.archery.org.hk"
-USER_AGENT = "hkust-archery-app/1.0 (+club calendar sync)"
+# HKAA 官網在 Cloudflare 後面：Python 預設的 UA（以及 curl/…）會被 challenge 成
+# 403（cf-mitigated: challenge）。用一般瀏覽器的請求標頭，GitHub Actions 的
+# runner 才抓得到公開頁面；本機同步也走同一組標頭。
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+REQUEST_HEADERS = {
+    "User-Agent": USER_AGENT,
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "zh-HK,zh;q=0.9,en;q=0.8",
+}
 
 CALENDAR_INDEX_URL = (
     SITE
@@ -81,9 +93,22 @@ HEADER_MARKERS = ("日期", "賽事名稱")
 
 
 def fetch(url: str) -> str:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return decode_cf_emails(response.read().decode("utf-8", errors="replace"))
+    request = urllib.request.Request(url, headers=REQUEST_HEADERS)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return decode_cf_emails(response.read().decode("utf-8", errors="replace"))
+    except urllib.error.HTTPError as error:
+        # Cloudflare 的 403 是 HTML challenge，只看 status code 分不出是 UA、IP
+        # 還是官網改版；把辨識資訊印出來，GitHub Actions 的日誌才查得出原因。
+        body = error.read().decode("utf-8", errors="replace")
+        title_match = re.search(r"<title[^>]*>(.*?)</title>", body, re.S | re.IGNORECASE)
+        title = WS_RE.sub(" ", strip_html(title_match.group(1))).strip() if title_match else ""
+        print(
+            f"  ! HTTP {error.code} {url}"
+            f"（cf-mitigated={error.headers.get('cf-mitigated')}, title={title!r}）",
+            file=sys.stderr,
+        )
+        raise
 
 
 # ---------------------------------------------------------------------------
@@ -333,7 +358,7 @@ def find_calendar_pdf() -> tuple[str, str]:
 
 def download(url: str) -> Path:
     target = Path(tempfile.gettempdir()) / "hkaa-calendar.pdf"
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(url, headers=REQUEST_HEADERS)
     with urllib.request.urlopen(request, timeout=60) as response:
         target.write_bytes(response.read())
     return target
