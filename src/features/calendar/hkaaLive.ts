@@ -14,6 +14,7 @@
  */
 
 import { HkaaCalendar, HkaaEvent } from './types';
+import { fetchWithTimeout } from './net';
 
 export const HKAA_EVENTS_URL =
   'https://www.archery.org.hk/category/' +
@@ -183,7 +184,7 @@ export function parseHkaaCategoryHtml(html: string, syncedAt: string): HkaaCalen
 
 /** 直接抓官網並解析；失敗時丟出例外，由呼叫端決定要不要退回快取 */
 export async function fetchHkaaLiveCalendar(now: Date = new Date()): Promise<HkaaCalendar> {
-  const response = await fetch(HKAA_EVENTS_URL, { cache: 'no-store' });
+  const response = await fetchWithTimeout(HKAA_EVENTS_URL, { cache: 'no-store' });
   if (!response.ok) throw new Error(`官網回應 ${response.status}`);
 
   const html = await response.text();

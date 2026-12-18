@@ -25,6 +25,8 @@ export interface ForumPost {
   updatedAt: string;
   upvotes: number;
   downvotes: number;
+  /** 這部裝置對這篇貼文的投票；null＝未投。舊資料沒有這個欄位時視為 null */
+  myVote?: VoteDirection | null;
   tags: string[];
 }
 

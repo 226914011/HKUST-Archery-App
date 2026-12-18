@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import calendarJson from '../../data/hkaa-calendar.json';
 import { fetchHkaaLiveCalendar } from './hkaaLive';
+import { fetchWithTimeout } from './net';
 import { HkaaCalendar, Holiday } from './types';
 import {
   CALENDAR_CACHE_KEY,
@@ -77,7 +78,7 @@ export function useCalendarData(): CalendarData {
     try {
       const result = await resolveRemoteCalendar({
         fetchPrimary: async () => {
-          const response = await fetch(remoteUrl, { cache: 'no-store' });
+          const response = await fetchWithTimeout(remoteUrl, { cache: 'no-store' });
           if (!response.ok) throw new Error(`伺服器回應 ${response.status}`);
           return response.json();
         },

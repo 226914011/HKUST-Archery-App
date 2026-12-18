@@ -58,6 +58,7 @@ describe('ForumRepository', () => {
       updatedAt: T1,
       upvotes: 0,
       downvotes: 0,
+      myVote: null,
     });
     expect(await repo.listPosts()).toEqual([created]);
 
@@ -85,24 +86,35 @@ describe('ForumRepository', () => {
     expect(await store.getItem(FORUM_STORAGE_KEYS.posts)).toBeNull();
   });
 
-  it('投票會累加對應票數，且不改 updatedAt', async () => {
+  it('投票：同方向再按會取消、轉方向會改票，且不改 updatedAt', async () => {
     const { repo, setClock } = setup();
     const created = await repo.createPost(validInput);
+    expect(created.myVote).toBeNull();
 
     setClock(T2);
     const upvoted = await repo.votePost(created.id, 'up');
     expect(upvoted?.upvotes).toBe(1);
     expect(upvoted?.downvotes).toBe(0);
+    expect(upvoted?.myVote).toBe('up');
     expect(upvoted?.updatedAt).toBe(T1);
 
-    await repo.votePost(created.id, 'up');
-    const downvoted = await repo.votePost(created.id, 'down');
+    const cancelled = await repo.votePost(created.id, 'up');
+    expect(cancelled?.upvotes).toBe(0);
+    expect(cancelled?.downvotes).toBe(0);
+    expect(cancelled?.myVote).toBeNull();
 
-    expect(downvoted?.upvotes).toBe(2);
+    const downvoted = await repo.votePost(created.id, 'down');
+    expect(downvoted?.upvotes).toBe(0);
     expect(downvoted?.downvotes).toBe(1);
-    expect(downvoted?.updatedAt).toBe(T1);
-    expect(downvoted?.createdAt).toBe(T1);
-    expect(await repo.listPosts()).toEqual([downvoted]);
+    expect(downvoted?.myVote).toBe('down');
+
+    const switched = await repo.votePost(created.id, 'up');
+    expect(switched?.upvotes).toBe(1);
+    expect(switched?.downvotes).toBe(0);
+    expect(switched?.myVote).toBe('up');
+    expect(switched?.updatedAt).toBe(T1);
+    expect(switched?.createdAt).toBe(T1);
+    expect(await repo.listPosts()).toEqual([switched]);
   });
 
   it('對不存在的貼文投票回傳 null，其他貼文不受影響', async () => {
@@ -113,7 +125,7 @@ describe('ForumRepository', () => {
     expect(await repo.listPosts()).toEqual([created]);
   });
 
-  it('並行投票全部都會算到，不會互相覆蓋', async () => {
+  it('並行投票依序套用（up、up、up、down、down → 取消至未投），不會互相覆蓋', async () => {
     const { repo } = setup();
     const created = await repo.createPost(validInput);
 
@@ -126,8 +138,9 @@ describe('ForumRepository', () => {
     ]);
 
     const [stored] = await repo.listPosts();
-    expect(stored.upvotes).toBe(3);
-    expect(stored.downvotes).toBe(2);
+    expect(stored.upvotes).toBe(0);
+    expect(stored.downvotes).toBe(0);
+    expect(stored.myVote).toBeNull();
   });
 
   it('刪除只會移除指定貼文，其他貼文保留', async () => {
@@ -201,6 +214,7 @@ describe('ForumRepository', () => {
       updatedAt: T1,
       upvotes: 2,
       downvotes: 1,
+      myVote: 'up',
       tags: ['練習'],
     };
     const repaired = {
@@ -212,6 +226,7 @@ describe('ForumRepository', () => {
       updatedAt: 'not-a-date',
       upvotes: -5,
       downvotes: '3',
+      myVote: 'sideways',
       tags: ['#練習', '練習', 7, ' '],
     };
 
@@ -244,6 +259,7 @@ describe('ForumRepository', () => {
       updatedAt: T2,
       upvotes: 0,
       downvotes: 0,
+      myVote: null,
       tags: ['練習'],
     });
   });

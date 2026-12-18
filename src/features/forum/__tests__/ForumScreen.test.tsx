@@ -131,7 +131,7 @@ describe('ForumScreen', () => {
     expect(screen.getByText('請輸入作者名稱')).toBeTruthy();
   });
 
-  it('按讚與踩會更新畫面上的票數並存檔', async () => {
+  it('投票：按讚、再按取消、按踩、轉讚，畫面票數與存檔都正確', async () => {
     await seedPosts([makePost({ id: 'p1', title: '投票貼文', upvotes: 2, downvotes: 1 })]);
 
     await render(<ForumScreen />);
@@ -143,14 +143,29 @@ describe('ForumScreen', () => {
     await fireEvent.press(screen.getByLabelText('讚好：投票貼文'));
     await waitFor(() => expect(screen.getByText('▲ 讚 3')).toBeTruthy(), WAIT);
     expect(screen.getByText('淨分 +2')).toBeTruthy();
+    expect(screen.getByLabelText('讚好：投票貼文').props.accessibilityState.selected).toBe(true);
 
+    // 再按一次同方向＝取消投票
+    await fireEvent.press(screen.getByLabelText('讚好：投票貼文'));
+    await waitFor(() => expect(screen.getByText('▲ 讚 2')).toBeTruthy(), WAIT);
+    expect(screen.getByText('淨分 +1')).toBeTruthy();
+    expect(screen.getByLabelText('讚好：投票貼文').props.accessibilityState.selected).toBe(false);
+
+    // 按反對＝加踩（未投狀態）
     await fireEvent.press(screen.getByLabelText('反對：投票貼文'));
     await waitFor(() => expect(screen.getByText('▼ 踩 2')).toBeTruthy(), WAIT);
-    expect(screen.getByText('淨分 +1')).toBeTruthy();
+    expect(screen.getByText('淨分 0')).toBeTruthy();
+
+    // 轉讚：先收回踩，再加讚
+    await fireEvent.press(screen.getByLabelText('讚好：投票貼文'));
+    await waitFor(() => expect(screen.getByText('▲ 讚 3')).toBeTruthy(), WAIT);
+    expect(screen.getByText('▼ 踩 1')).toBeTruthy();
+    expect(screen.getByText('淨分 +2')).toBeTruthy();
 
     const [stored] = await readStoredPosts();
     expect(stored.upvotes).toBe(3);
-    expect(stored.downvotes).toBe(2);
+    expect(stored.downvotes).toBe(1);
+    expect(stored.myVote).toBe('up');
   });
 
   it('刪除需要確認：取消會保留，確認後移除並存檔', async () => {

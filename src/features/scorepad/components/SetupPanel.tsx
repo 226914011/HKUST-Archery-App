@@ -32,12 +32,14 @@ export default function SetupPanel({ setup, onChange, onStart }: Props) {
   const totalArrows = setup.arrowsPerEnd * setup.endsPlanned;
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      // 預設 never 會讓第一下只收鍵盤、按不到按鈕（自訂距離打完字後最明顯）
-      keyboardShouldPersistTaps="handled"
-    >
-      <Text style={styles.heading}>新回合</Text>
+    <View style={styles.root}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.container}
+        // 預設 never 會讓第一下只收鍵盤、按不到按鈕（自訂距離打完字後最明顯）
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={styles.heading}>新回合</Text>
       <Text style={styles.subheading}>
         快捷鍵會套用標準賽制；下面也可以直接輸入任何自訂數值。
       </Text>
@@ -124,20 +126,27 @@ export default function SetupPanel({ setup, onChange, onStart }: Props) {
         </Pressable>
       </View>
 
-      <View style={styles.summary}>
-        <Text style={styles.summaryText}>
-          {setup.distance}m · 每組 {setup.arrowsPerEnd} 箭 · 共 {setup.endsPlanned} 組
-        </Text>
-        <Text style={styles.summaryStrong}>合計 {totalArrows} 箭</Text>
-      </View>
+        <View style={styles.summary}>
+          <Text style={styles.summaryText}>
+            {setup.distance}m · 每組 {setup.arrowsPerEnd} 箭 · 共 {setup.endsPlanned} 組
+          </Text>
+          <Text style={styles.summaryStrong}>合計 {totalArrows} 箭</Text>
+        </View>
+      </ScrollView>
 
-      <ActionButton label="開始計分" onPress={onStart} />
-    </ScrollView>
+      {/* 主要 CTA 固定在底部，不隨內容捲走；Pixel 6 高度下不會只露半個按鈕 */}
+      <View style={styles.footer}>
+        <ActionButton label="開始計分" onPress={onStart} />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, paddingBottom: 40 },
+  root: { flex: 1 },
+  scroll: { flex: 1 },
+  container: { padding: 20, paddingBottom: 20 },
+  footer: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10 },
   heading: { fontSize: 26, fontWeight: '800', color: colors.text },
   subheading: { fontSize: 13, color: colors.textMuted, marginTop: 6, lineHeight: 19 },
   sectionLabel: {

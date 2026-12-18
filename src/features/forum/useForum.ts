@@ -29,7 +29,7 @@ export interface ForumController {
 
   /** 驗證並新增貼文；驗證失敗回傳欄位錯誤，儲存失敗回傳空 errors 並設定 error */
   addPost(draft: PostDraft): Promise<AddPostResult>;
-  /** 投票（+1 讚或 +1 踩）；找不到貼文時不做任何事 */
+  /** 投票（讚／踩；同方向再投會取消，轉方向會改票）；找不到貼文時不做任何事 */
   vote(id: string, direction: VoteDirection): Promise<void>;
   /** 刪除貼文 */
   removePost(id: string): Promise<void>;

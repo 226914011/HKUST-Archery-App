@@ -33,7 +33,10 @@ export interface ForumRepository {
   listPosts(): Promise<ForumPost[]>;
   /** 驗證並新增貼文；輸入不合法時 reject */
   createPost(input: NewForumPostInput): Promise<ForumPost>;
-  /** 對指定貼文投票；找不到該貼文時回傳 null */
+  /**
+   * 對指定貼文投票；找不到該貼文時回傳 null。
+   * 同一部裝置同一方向再投一次會取消；轉方向會先收回舊票再加新票。
+   */
   votePost(id: string, direction: VoteDirection): Promise<ForumPost | null>;
   /** 刪除指定貼文；不存在時不做事 */
   removePost(id: string): Promise<void>;
@@ -93,6 +96,8 @@ function coercePost(value: unknown): ForumPost | null {
   const updatedAt = isValidDateString(value.updatedAt) ? value.updatedAt : createdAt;
 
   const rawAuthor = typeof value.authorName === 'string' ? value.authorName.trim() : '';
+  const myVote: VoteDirection | null =
+    value.myVote === 'up' || value.myVote === 'down' ? value.myVote : null;
 
   return {
     id,
@@ -103,6 +108,7 @@ function coercePost(value: unknown): ForumPost | null {
     updatedAt,
     upvotes: toVoteCount(value.upvotes),
     downvotes: toVoteCount(value.downvotes),
+    myVote,
     tags: coerceTags(value.tags),
   };
 }
@@ -197,6 +203,7 @@ export function createForumRepository(
           updatedAt: timestamp,
           upvotes: 0,
           downvotes: 0,
+          myVote: null,
           tags: validation.value.tags,
         };
 
@@ -214,10 +221,26 @@ export function createForumRepository(
 
         const current = posts[index];
         // 投票不改 updatedAt：那代表內容被編輯的時間
-        const updated: ForumPost =
-          direction === 'up'
-            ? { ...current, upvotes: current.upvotes + 1 }
-            : { ...current, downvotes: current.downvotes + 1 };
+        const previous = current.myVote ?? null;
+        let upvotes = current.upvotes;
+        let downvotes = current.downvotes;
+        let myVote: VoteDirection | null;
+
+        if (previous === direction) {
+          // 再按一次同一個方向＝取消投票
+          myVote = null;
+          if (direction === 'up') upvotes = Math.max(0, upvotes - 1);
+          else downvotes = Math.max(0, downvotes - 1);
+        } else {
+          // 轉方向（或第一次投）：先收回舊票，再加新票
+          if (previous === 'up') upvotes = Math.max(0, upvotes - 1);
+          else if (previous === 'down') downvotes = Math.max(0, downvotes - 1);
+          if (direction === 'up') upvotes += 1;
+          else downvotes += 1;
+          myVote = direction;
+        }
+
+        const updated: ForumPost = { ...current, upvotes, downvotes, myVote };
 
         await writeAll(posts.map((post, i) => (i === index ? updated : post)));
         return updated;

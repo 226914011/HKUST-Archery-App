@@ -286,10 +286,13 @@ function PostCard({
           }}
           accessibilityRole="button"
           accessibilityLabel={`讚好：${post.title}`}
+          accessibilityState={{ selected: post.myVote === 'up' }}
           hitSlop={6}
-          style={styles.voteButton}
+          style={[styles.voteButton, post.myVote === 'up' && styles.voteButtonActive]}
         >
-          <Text style={styles.voteText}>{`▲ 讚 ${post.upvotes}`}</Text>
+          <Text style={[styles.voteText, post.myVote === 'up' && styles.voteTextActive]}>
+            {`▲ 讚 ${post.upvotes}`}
+          </Text>
         </Pressable>
 
         <Pressable
@@ -298,10 +301,13 @@ function PostCard({
           }}
           accessibilityRole="button"
           accessibilityLabel={`反對：${post.title}`}
+          accessibilityState={{ selected: post.myVote === 'down' }}
           hitSlop={6}
-          style={styles.voteButton}
+          style={[styles.voteButton, post.myVote === 'down' && styles.voteButtonActive]}
         >
-          <Text style={styles.voteText}>{`▼ 踩 ${post.downvotes}`}</Text>
+          <Text style={[styles.voteText, post.myVote === 'down' && styles.voteTextActive]}>
+            {`▼ 踩 ${post.downvotes}`}
+          </Text>
         </Pressable>
 
         <Text style={styles.netScore}>{`淨分 ${formatNetScore(post)}`}</Text>
@@ -483,7 +489,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
+  voteButtonActive: { backgroundColor: colors.hkustBlue, borderColor: colors.hkustBlue },
   voteText: { fontSize: 12, fontWeight: '700', color: colors.text },
+  voteTextActive: { color: colors.textOnDark },
   netScore: { fontSize: 12, fontWeight: '700', color: colors.hkustBlue, marginLeft: 2 },
   spacer: { flex: 1 },
   deleteText: { fontSize: 12, fontWeight: '700', color: colors.danger },
