@@ -5,7 +5,7 @@
   "holidaysUrl": "https://www.gov.hk/tc/about/abouthk/holiday/.htm",
   "label": "2026-27年度 (更新: 25.11.2026)",
   "season": "2026-27",
-  "syncedAt": "2026-12-17T19:00:08+00:00"
+  "syncedAt": "2026-12-19T04:35:45+00:00"
  },
  "eventCount": 24,
  "events": [
@@ -143,14 +143,8 @@
     }
    ],
    "sources": [
-    "web",
     "pdf"
    ],
-   "url": "https://www.archery.org.hk/content/2026-2027%E5%B9%B4%E5%BA%A6%E9%A6%99%E6%B8%AF%E7%9B%83%E5%B0%84%E7%AE%AD%E6%AF%94%E8%B3%BD-%E6%9B%B4%E6%96%B0-2462026",
-   "announcements": [
-    "請留意 香港盃(6月28日)的比賽流程有更改，下午團體賽賽事的報到時間將提前至13:15開始"
-   ],
-   "registrationDeadline": null,
    "startDate": "2026-06-13",
    "endDate": "2026-06-28",
    "multiDay": true
@@ -751,8 +745,8 @@
    ],
    "url": "https://www.archery.org.hk/content/%E7%AC%AC%E5%8D%81%E5%85%AD%E5%B1%86%E6%9D%B1%E5%8D%80%E5%B0%84%E7%AE%AD%E6%AF%94%E8%B3%BD",
    "announcements": [
-    "徵求場地設置服務",
-    "有關比賽詳情請參閱以下連結"
+    "有關比賽詳情請參閱以下連結",
+    "https://www.smartplay.lcsd.gov.hk/programme/detail?activityNo=EN261366ARC"
    ],
    "registrationDeadline": null,
    "startDate": "2027-01-10",
